@@ -477,6 +477,39 @@ export class Arena extends Phaser.Scene {
         tag.setText(tag.text + " · +25% · " + Math.ceil(p.empire / 60) + "s");
       if (this.remote !== undefined)
         tag.setBackgroundColor(i % 2 ? "#ad351e" : "#065291");
+      // Keep labels readable during aerial crossings and knockback.
+      if (tag.visible) {
+        let top = tag.y;
+        for (let j = 0; j < i; j++) {
+          const other = this.tags[j];
+          if (
+            other.visible &&
+            Math.abs(x - other.x) < (tag.width + other.width) / 2 + 4 &&
+            Math.abs(tag.y - other.y) < tag.height + 4
+          ) {
+            top = Math.min(top, other.y - other.height - 4);
+          }
+        }
+        tag.y = top;
+      }
+      if (!this.storyView) {
+        const color = i % 2 ? 0xff6752 : 0x56eaff;
+        const radius = this.remote === i ? 31 : 23;
+        g.lineStyle(this.remote === i ? 4 : 2, color, 0.9).strokeEllipse(
+          x,
+          y - 1,
+          radius * 2,
+          11,
+        );
+        g.fillStyle(color, 1).fillTriangle(
+          x + d * (radius + 9),
+          y - 1,
+          x + d * radius,
+          y - 6,
+          x + d * radius,
+          y + 4,
+        );
+      }
       if (p.ground) g.fillStyle(0x121536, 0.32).fillEllipse(x, y, 76, 11);
       if (p.shield) g.lineStyle(3, c, 0.8).strokeCircle(x, y - 45, 58);
       if (p.dash || act?.move.kind === "ion" || act?.move.kind === "rush")

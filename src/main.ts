@@ -43,7 +43,7 @@ let training = false,
   practiceLevel = 0;
 const difficulty = () => (training ? practiceLevel : level);
 const mode = () =>
-  training ? "Entraînement libre" : cpu ? "Duel contre IA" : "1v1 local";
+  training ? "Entraînement libre" : cpu ? "1vBot · Duel IA" : "1v1 local";
 const button = (id: string, title: string, gold = false) =>
   `<button id="${id}" class="${gold ? "gold" : ""}">${title}</button>`;
 function menu() {
@@ -194,12 +194,12 @@ function help() {
     screen = paused ? "pause" : "storyControls";
     arena.paused = true;
     const h = arena.match?.players[0].hero ?? prepared(storyHero, 0);
-    ui.innerHTML = `<div class="shade"><h2>${h.id} · Histoire</h2><div class="card">${["Gauche", "Droite", "Saut / Double saut", "Esquive", ...h.moves.map((m) => m.name)].map((s, k) => `<div class="line">${s}<kbd>${labels[0][k]}</kbd></div>`).join("")}</div><p>T · Descendre / Passage secret　 R · Retour aérien　 F3 · Debug</p><div class="row">${button("story", "Carte")}${paused ? button("resume", "Reprendre", true) : ""}</div></div>`;
+    ui.innerHTML = `<div class="shade"><h2>${h.id} · Histoire</h2><div class="card">${["Gauche", "Droite", "Saut / Double saut", "Esquive", ...h.moves.map((m) => m.name)].map((s, k) => `<div class="line">${s}<kbd>${labels[0][k]}</kbd></div>`).join("")}</div><p>T · Descente rapide / Passage secret　 R · Retour aérien　 F3 · Debug</p><div class="row">${button("story", "Carte")}${paused ? button("resume", "Reprendre", true) : ""}</div></div>`;
     return;
   }
   arena.paused = true;
   screen = paused ? "pause" : "help";
-  ui.innerHTML = `<div class="shade"><h1>${paused ? "Pause" : "Commandes"}</h1><div class="row">${labels.map((keys, i) => `<div class="card"><h2>Joueur ${i + 1}</h2>${["Gauche", "Droite", "Saut / Double saut", "Esquive / Dash en mouvement", ...team()[i].moves.map((m) => m.name)].map((s, k) => `<div class="line">${s}<kbd>${keys[k]}</kbd></div>`).join("")}</div>`).join("")}</div><p>T / N : Descendre　·　R / P : Retour aérien　·　F3 : Debug</p><div class="row">${button("menu", "Menu")}${paused ? button("resume", "Reprendre", true) : ""}</div></div>`;
+  ui.innerHTML = `<div class="shade"><h1>${paused ? "Pause" : "Commandes"}</h1><div class="row">${labels.map((keys, i) => `<div class="card"><h2>Joueur ${i + 1}</h2>${["Gauche", "Droite", "Saut / Double saut", "Esquive / Dash en mouvement", ...team()[i].moves.map((m) => m.name)].map((s, k) => `<div class="line">${s}<kbd>${keys[k]}</kbd></div>`).join("")}</div>`).join("")}</div><p>T / N · Descente rapide　·　R / P : Retour aérien　·　F3 : Debug</p><div class="row">${button("menu", "Menu")}${paused ? button("resume", "Reprendre", true) : ""}</div></div>`;
 }
 function resume() {
   screen = "fight";
@@ -225,7 +225,7 @@ function resume() {
     "<footer>" +
     button("help", "Ⅱ　Échap") +
     (training ? "Espace · Réinitialiser　|　Ultime et capacités libres" : "") +
-    " <div>T / N · Descendre　 R / P · Retour　 F3 · Debug</div></footer><pre id=debug></pre>";
+    " <div>T / N · Descente rapide　 R / P · Retour　 F3 · Debug</div></footer><pre id=debug></pre>";
   if (arena.match instanceof Story) {
     ui.querySelector(".timer")?.remove();
     ui.querySelector("footer")?.remove();
@@ -244,7 +244,7 @@ function update(m: Match) {
       return;
     }
     const rows = progress.reward(m, cpu,arena.level);
-    ui.innerHTML = `<div class="shade victory"><h1>${cpu ? (m.winner.index ? "Défaite" : "Victoire") : "Victoire · Joueur " + (1 + m.winner.index)}</h1><div class="row">${results(rows)}</div>${progress.prize ? "<b>" + progress.prize + "</b>" : ""}<div class="row">${button("menu", "Menu")}${button("fight", "Rejouer", true)}${button("play", "Sélection")}</div></div>`;
+    ui.innerHTML = `<div class="shade victory"><h1>${cpu ? (m.winner.index ? "Défaite" : "Victoire") : "Victoire · Joueur " + (1 + m.winner.index)}</h1><div class="row">${results(rows)}</div>${progress.prize ? "<b>" + progress.prize + "</b>" : ""}<div class="row">${button("menu", "Menu")}${button("fight", "Rejouer", true)}${progress.prize?button("vault","Voir les coffres"):""}${button("play", "Sélection")}</div></div>`;
     return;
   }
   const seconds = Math.floor(m.ticks / 60);

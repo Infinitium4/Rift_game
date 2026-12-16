@@ -193,3 +193,37 @@ test("identical inputs at 30, 60 and 120 rendering frames per second", () => {
   assert.deepEqual(simulate(30), simulate(60));
   assert.deepEqual(simulate(60), simulate(120));
 });
+
+test("Walking holds melee distance, dash crosses and an idle defender keeps the edge", () => {
+  const m = new Match(kael, blaze),
+    [a, b] = m.players;
+  a.y = b.y = 541;
+  for (let t = 0; t < 90; t++) m.step([{ axis: 1 }, { axis: -1 }]);
+  assert.ok(b.x - a.x >= 71);
+  m.step([{ axis: 1, dash: true }, idle]);
+  advance(m, 13);
+  assert.ok(a.x > b.x);
+  a.x = 904;
+  b.x = 1051;
+  a.vx = b.vx = 0;
+  for (let t = 0; t < 70; t++) m.step([{ axis: 1 }, idle]);
+  assert.equal(b.x, 1051);
+  assert.ok(b.ground);
+});
+test("A special survives held light during recovery", () => {
+  const m = new Match(kael, blaze),
+    p = m.players[0];
+  p.lag = 4;
+  for (let t = 0; t < 6; t++) m.step([{ axis: 0, attack: t ? 0 : 2 }, idle]);
+  assert.equal(p.action?.move.kind, "rush");
+});
+test("Fast fall accelerates descent and lands on the platform", () => {
+  const m = new Match(kael, blaze),
+    p = m.players[0];
+  p.y = 310;
+  p.vy = 1;
+  m.step([{ axis: 0, drop: true }, idle]);
+  assert.ok(p.vy >= 16);
+  advance(m, 5);
+  assert.equal(p.y, 382);
+});

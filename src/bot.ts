@@ -6,7 +6,17 @@ export function bot(m: Match, level = 2, index = 1): Input {
   const floor = m.stage[0],
     left = floor.x - floor.w / 2,
     right = floor.x + floor.w / 2;
-  const q = m.target(p);
+  const nearest = m.target(p);
+  // Prefer separate opponents in 2v2 when both are reachable.
+  const partner = m.players[index ^ 1];
+  const q =
+    m.players.length === 4 &&
+    nearest &&
+    !partner.dead &&
+    !partner.shield &&
+    Math.abs(partner.x - p.x) <= Math.abs(nearest.x - p.x) + 145
+      ? partner
+      : nearest;
   const inward = Math.sign(floor.x - p.x);
   const dx = (q?.x ?? floor.x) - p.x,
     dy = (q?.y ?? floor.y) - p.y,
@@ -15,7 +25,7 @@ export function bot(m: Match, level = 2, index = 1): Input {
     mage = p.hero.id === "Blaze";
   const t = m.ticks,
     react = [0, 22, 12, 5][level],
-    think = t % react === 0;
+    think = (t + (index === 3 ? Math.ceil(react / 2) : 0)) % react === 0;
   if (p.x < left || p.x > right || p.y > floor.y + 5) {
     const falling = p.vy >= 0 && p.y > floor.y - 108;
     return {
@@ -28,7 +38,15 @@ export function bot(m: Match, level = 2, index = 1): Input {
   if (!q) return { axis: inward * (Math.abs(p.x - floor.x) > 110 ? 1 : 0) };
   const close = Math.abs(dy) < 76;
   const danger = p.x < left + 80 || p.x > right - 80;
-  let axis = d > (mage && close ? 290 : 62) || dir * p.dir < 0 ? dir : 0;
+  const reach = mage
+    ? 295
+    : p.hero.id === "Nikola Tesla"
+      ? 205
+      : p.hero.id === "Charlie Kirk"
+        ? 155
+        : 88;
+  let axis = d > (close ? reach : 70) || dir * p.dir < 0 ? dir : 0;
+  if (close && d < reach + 30 && (p.action || p.lag) && !danger) axis = 0;
   if (
     mage &&
     close &&
@@ -42,7 +60,8 @@ export function bot(m: Match, level = 2, index = 1): Input {
   const jump = think && q.ground && dy < -94 && p.vy >= 0 && !!p.jumps;
   const drop = p.ground && p.y < floor.y && dy > 95;
   const command: Input = { axis, jump, drop };
-  if (!think || p.stun || p.action || p.dash || drop) return command;
+  if (!think || p.stun || p.action || p.dash || drop || (p.lag && !p.combo))
+    return command;
   const a = q.action;
   if (level > 1 && !p.recover && !p.lag) {
     const incoming = m.shots.some(
@@ -59,7 +78,8 @@ export function bot(m: Match, level = 2, index = 1): Input {
       return { axis: danger ? inward : incoming ? 0 : -dir, dash: true };
     }
   }
-  if (!close || q.shield) return command;
+  if (!close || q.shield || (level < 3 && (q.stun || q.hitGuard)))
+    return command;
   const ready = (k: number) => !p.cd[k];
   const turn = Math.floor(t / react);
   if (p.hero.id === "Charlie Kirk") {

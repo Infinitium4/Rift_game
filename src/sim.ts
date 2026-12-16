@@ -246,6 +246,79 @@ export class Match {
     }
     return remaining;
   }
+  // Only walking bodies block each other. Keep attacks and hurtboxes independent.
+  private canPass(p: Fighter) {
+    const kind = p.action?.move.kind;
+    return (
+      p.dead ||
+      !p.ground ||
+      p.dash ||
+      p.stun ||
+      p.rescueTicks ||
+      kind === "rush" ||
+      kind === "ion" ||
+      kind === "blink"
+    );
+  }
+  private makeRoom(p: Fighter, dir: number, amount: number) {
+    if (p.stopped || amount <= 0) return 0;
+    // Walking into another character cannot push them off their ledge.
+    const floor = this.stage.find(
+      (f) => f.y === p.y && Math.abs(f.x - p.x) <= f.w / 2 + 9,
+    );
+    if (!floor) return 0;
+    const space = floor.w / 2 + 8 - (p.x - floor.x) * dir;
+    const shift = Math.min(amount, Math.max(0, space));
+    p.x += dir * shift;
+    if (p.vx * dir < 0) p.vx = 0;
+    return shift;
+  }
+  private inMelee(p: Fighter) {
+    return this.players.some(
+      (q) =>
+        !q.dead &&
+        this.hostile(p, q) &&
+        Math.abs(q.x - p.x) < 145 &&
+        Math.abs(q.y - p.y) < 75,
+    );
+  }
+  private separate() {
+    // In groups, moving one fighter can close a gap resolved earlier in this step.
+    for (let pass = 0; pass < (this.players.length > 2 ? 4 : 1); pass++) {
+      let changed = false;
+      for (let i = 0; i < this.players.length; i++) {
+        const a = this.players[i];
+        if (this.canPass(a)) continue;
+        for (let j = i + 1; j < this.players.length; j++) {
+          const b = this.players[j];
+          if (a.y !== b.y || this.canPass(b)) continue;
+          const hostile = this.hostile(a, b);
+
+          const dx = b.x - a.x,
+            dir = dx < 0 ? -1 : 1;
+          const overlap = (hostile ? 72 : 54) - Math.abs(dx);
+          if (overlap <= 0.01) continue;
+          // Allies can swap lanes freely outside melee range.
+          if (
+            !hostile &&
+            (Math.abs(a.vx) > 0.5 || Math.abs(b.vx) > 0.5) &&
+            !this.inMelee(a) &&
+            !this.inMelee(b)
+          )
+            continue;
+          changed = true;
+          const av = Math.max(0, a.vx * dir),
+            bv = Math.max(0, -b.vx * dir);
+          const step = Math.min(overlap, Math.max(6, av + bv));
+          const share = av + bv > 0 ? av / (av + bv) : 0.5;
+          const left = this.makeRoom(a, -dir, step * share);
+          const right = this.makeRoom(b, dir, step - left);
+          if (left + right < step) this.makeRoom(a, -dir, step - left - right);
+        }
+      }
+      if (!changed) break;
+    }
+  }
   step(inputs: Input[]) {
     if (this.winner) return;
     if (this.freeze) {
@@ -267,6 +340,7 @@ export class Match {
     for (const p of this.players) p.stopped = this.frozenAt(p, p.x, p.y - 40);
 
     this.players.forEach((p, i) => this.move(p, inputs[i]));
+    this.separate();
     for (const p of this.players) if (!p.dead && !p.stopped) this.afterMove(p);
     for (const p of this.players) if (!p.dead && !p.stopped) this.attack(p);
     for (const p of this.players)
@@ -438,7 +512,10 @@ export class Match {
     if (p.lag) p.lag--;
     if (p.combo) p.combo--;
     if (p.buffer) p.buffer--;
-    if (i.attack !== undefined) {
+    if (
+      i.attack !== undefined &&
+      !(i.attack === 0 && p.buffer && p.pending > 0)
+    ) {
       p.pending = i.attack;
       p.buffer = 7;
     }
@@ -475,6 +552,8 @@ export class Match {
           : h.air * 0.53;
       p.vx += (speed - p.vx) * control;
       if (Math.abs(p.vx) < 0.04) p.vx = 0;
+      if (i.drop && !p.ground && p.vy >= 0 && !p.action && !p.rescueTicks)
+        p.vy = Math.max(16, p.vy);
       if (
         i.drop &&
         p.ground &&
@@ -940,8 +1019,10 @@ export class Match {
       (1 + p.hero.launchScale * (1 - q.hp / q.hero.hp) ** 1.4);
     q.rescueTicks = q.combo = 0;
     if (m === p.hero.moves[0] && !p.dead) p.combo = p.has("tempo") ? 24 : 18;
-    q.vx = (Math.sign(d) || 1) * power;
-    q.vy = m.kind === "rise" ? -m.lift! : -power * 0.53;
+    // Finishers create room without lengthening stun or breaking light links.
+    const launch = power * (m.power >= 9 ? 1.18 : 1);
+    q.vx = (Math.sign(d) || 1) * launch;
+    q.vy = m.kind === "rise" ? -m.lift! : -launch * 0.55;
     q.stun = Math.round(4 + m.power * 0.68);
     // Guarantee a window to dodge even when several meteors overlap.
     q.hitGuard = q.stun + 5;
@@ -952,7 +1033,7 @@ export class Match {
         p.meter + dmg * 1.35 * (p.hero.passive === 2 ? 1.1 : 1),
       );
     q.meter = Math.min(100, q.meter + dmg * 0.72);
-    this.freeze = m.power >= 10 ? 5 : 2;
+    this.freeze = Math.max(this.freeze, m.power >= 10 ? 4 : 2);
     this.effect(q.x, q.y - 42, p.hero.color, 18, dmg);
     return true;
   }

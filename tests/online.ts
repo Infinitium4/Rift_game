@@ -11,7 +11,7 @@ test("2v2 · allies, team healing, elimination and last survivor", () => {
   p.y = q.y = a.y = b.y = 541;
   a.x = p.x + 45;
   q.x = a.x + 10;
-  m.step([{ axis: 0, attack: 0 }, idle, idle, idle]);
+  m.step([{ axis: 0, attack: 2 }, idle, idle, idle]);
   for (let i = 0; i < 32; i++) m.step([idle, idle, idle, idle]);
   assert.equal(a.hp, a.hero.hp);
   assert.ok(q.hp < q.hero.hp);
@@ -141,3 +141,23 @@ for (const mode of [2, 4, "bots"])
       }
     },
   );
+test("Four idle fighters separate after landing together", () => {
+  const m = new Versus([0, 1, 1, 0]);
+  for (const p of m.players) {
+    p.x = 640;
+    p.y = 540;
+  }
+  for (let i = 0; i < 80; i++) m.step([idle, idle, idle, idle]);
+  const xs = m.players.map((p) => p.x).sort((a, b) => a - b);
+  for (let i = 1; i < 4; i++) assert.ok(xs[i] - xs[i - 1] > 52, xs.join(","));
+});
+test("2v2 · both teams running into melee maintain distinct positions", () => {
+  const m = new Versus([0, 1, 1, 0]);
+  const commands = [1, -1, 1, -1].map((axis) => ({ axis }));
+  for (let i = 0; i < 120; i++) m.step(commands);
+  const [a, b, c, d] = m.players;
+  assert.ok(
+    b.x - a.x > 68 && a.x - c.x > 50 && d.x - b.x > 50,
+    m.players.map((p) => p.x).join(","),
+  );
+});

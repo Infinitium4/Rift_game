@@ -192,7 +192,7 @@ export class Story extends Match {
     if (boss && this.phaseTimer) return idle;
     const caster = e.style === "caster";
     const axis =
-      d > (caster ? 280 : boss ? 96 : 58) || dir * p.dir < 0 ? dir : 0;
+      d > (caster ? 280 : boss ? 102 : 80) || dir * p.dir < 0 ? dir : 0;
     const obstacle = this.map.obstacles.some(
       (o) => Math.abs(p.x - o.x) < o.w / 2 + 64 && (o.x - p.x) * dir > 0,
     );

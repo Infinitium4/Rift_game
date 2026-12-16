@@ -237,7 +237,8 @@ export function rooms(http: HttpServer) {
       player.input =
         (n & 3) |
         ((n | player.input) & 60) |
-        ((n >= 64 ? n : player.input) & 448);
+        ((n >= 128 || (n >= 64 && player.input < 128) ? n : player.input) &
+          448);
       player.last = performance.now();
     });
     s.on("again", () => {
