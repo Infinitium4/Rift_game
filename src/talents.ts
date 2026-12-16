@@ -1,5 +1,6 @@
 import type { Hero, Move } from "./types.ts";
 export const trees: Record<string, string[]> = {
+  "Charlie Kirk": ["Présence", "Éloquence", "Résilience"],
   "Albert Einstein": ["Relativité", "Paradoxe", "Éternité"],
   "Nikola Tesla": ["Haute tension", "Inventeur", "Vitesse lumière"],
   Napoléon: ["Cavalerie", "Garde", "Stratégie"],
@@ -222,6 +223,13 @@ talents["Albert Einstein"] = [
     "Survis une fois avec 12 PV hors chute dans le vide.",
   ],
 ];
+talents["Charlie Kirk"] = talents["Albert Einstein"].map(([key, name, tip]) => [
+  key,
+  name,
+  tip
+    .replace("du poing et du pendule", "des attaques normales")
+    .replace("Pendule", "Claque sonore"),
+]);
 talents["Nikola Tesla"] = [
   ["velocity", "Conducteur", "Décharge électrique accélérée de 10 %."],
   ["heavy", "Induction", "Explosion électromagnétique gagne 2 dégâts."],
@@ -345,6 +353,14 @@ export function modify(base: Move, keys: string[], normal?: number) {
   return m;
 }
 export function challenges(id: string) {
+  if (id === "Charlie Kirk")
+    return [
+      ["Remporter des duels", 3, "Orateur"],
+      ["Dégâts · Parler", 100, "Voix de choc"],
+      ["Combos de deux attaques", 8, "Improvisateur"],
+      ["Esquives réussies", 10, "Insaisissable"],
+      ["Éliminations", 15, "Tête d’affiche"],
+    ] as const;
   if (id === "Albert Einstein")
     return [
       ["Remporter des duels", 3, "Horloger"],

@@ -62,6 +62,20 @@ export function bot(m: Match, level = 2, index = 1): Input {
   if (!close || q.shield) return command;
   const ready = (k: number) => !p.cd[k];
   const turn = Math.floor(t / react);
+  if (p.hero.id === "Charlie Kirk") {
+    command.attack = (
+      p.meter === 100 && d < 270
+        ? [5, 2]
+        : d < 100
+          ? [2, 4, 1, 0]
+          : d < 180
+            ? [2, 3, 4]
+            : d < 255
+              ? [2]
+              : []
+    ).find(ready);
+    return command;
+  }
   if (p.hero.id === "Albert Einstein") {
     const plan =
       p.pastHp - p.hp >= 12 && ready(4)

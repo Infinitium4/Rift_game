@@ -35,6 +35,7 @@ export class Fighter {
   burnOwner?: Fighter;
   lastMove?: Move;
   lastTick = -100;
+  confused = 0;
   empire = 0;
   guards = new Map<
     number,
@@ -387,6 +388,15 @@ export class Match {
       return;
     }
     const h = p.hero;
+    if (p.confused) {
+      p.confused--;
+      i = {
+        ...i,
+        axis: -i.axis,
+        attack:
+          i.attack === undefined ? undefined : [1, 0, 4, 3, 2, 5][i.attack],
+      };
+    }
     if (p.hitGuard) p.hitGuard--;
     if (p.stopped) return;
     if (p.haste) {
@@ -699,7 +709,23 @@ export class Match {
       if (t + 1 >= m.time) this.finish(p, m);
       return;
     }
-    if (k === "echo" || k === "titan" || k === "rift") {
+    if (k === "rally" && t === 0) {
+      for (const ally of this.players) {
+        if (ally.dead || !ally.hp || this.hostile(p, ally)) continue;
+        const gain = Math.min(12, ally.hero.hp - ally.hp);
+        ally.hp += gain;
+        ally.healedFx = 42;
+        ally.haste = Math.max(ally.haste, m.buff!);
+        this.effect(ally.x, ally.y - 40, p.hero.color, 12, -gain);
+      }
+    }
+    if (
+      k === "speech" ||
+      k === "rally" ||
+      k === "echo" ||
+      k === "titan" ||
+      k === "rift"
+    ) {
       if (t === 0 || t === m.interval) {
         const box = meleeBox(p, m);
         if (k === "titan") {
@@ -834,6 +860,7 @@ export class Match {
       if (q.has("avenge")) q.empowered = 180;
       return true;
     }
+    if (m.kind === "speech" && !q.confused) q.confused = m.buff!;
     if (m.kind === "delay") q.slow = m.buff!;
 
     if (m.kind === "steal") {
@@ -894,7 +921,8 @@ export class Match {
     );
     if (
       !fragment &&
-      (m.kind === "delay" ||
+      (m.kind === "speech" ||
+        (m.kind === "delay" && p.hero.id !== "Charlie Kirk") ||
         m.kind === "arc" ||
         m.kind === "rush" ||
         (m.kind === "shot" && m !== p.hero.moves[0]))

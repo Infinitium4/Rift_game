@@ -80,9 +80,10 @@ for (const size of [2, 4])
       first.emit("pick", 2);
       assert.match(await next(first, "notice"), /verrouillé/);
       active[1].emit("pick", 2);
+      if (size === 4) active[2].emit("pick", 6);
       for (const c of active) c.emit("ready");
       const records = await Promise.all(begins);
-      assert.deepEqual(records[0].ids, size === 2 ? [0, 2] : [0, 2, 0, 1]);
+      assert.deepEqual(records[0].ids, size === 2 ? [0, 2] : [0, 2, 6, 0]);
       const local = new Versus(records[0].ids);
       const replay = (frame: number[]) => local.step(frame.map(decode));
       active[1].on("tick", replay);

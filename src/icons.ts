@@ -68,10 +68,16 @@ const paths = {
 };
 export function icon(hero: string, index: number) {
   const symbol =
-    hero === "Napoléon"
-      ? index === 5
-        ? "M1 4L7 11 12 1 17 11 23 4 20 18H4ZM4 20H20V23H4Z"
-        : paths.Kael[index]
-      : paths[hero as keyof typeof paths][index];
+    hero === "Charlie Kirk"
+      ? index === 2
+        ? "M1 8H6L14 2V22L6 16H1ZM16 7Q22 12 16 17L15 15Q19 12 15 9ZM19 3Q29 12 19 21L18 19Q26 12 18 5Z"
+        : index === 5
+          ? "M12 22L2 12Q-3 0 12 5Q27 0 22 12Z"
+          : paths["Albert Einstein"][index]
+      : hero === "Napoléon"
+        ? index === 5
+          ? "M1 4L7 11 12 1 17 11 23 4 20 18H4ZM4 20H20V23H4Z"
+          : paths.Kael[index]
+        : paths[hero as keyof typeof paths][index];
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${symbol}"/></svg><em></em>`;
 }

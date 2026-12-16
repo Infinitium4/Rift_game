@@ -1,3 +1,4 @@
+import { kirk, speechExtras, speechTips } from "./kirk.ts";
 import { emperor } from "./empire.ts";
 import { einstein, extraTime, timeTips } from "./einstein.ts";
 import { tesla, teslaExtras, teslaTips } from "./tesla.ts";
@@ -5,7 +6,7 @@ import { marx, marxExtras, marxTips } from "./marx.ts";
 import { kael } from "./kael.ts";
 import { blaze } from "./blaze.ts";
 import type { Hero, Move } from "./types.ts";
-export const heroes = [kael, blaze, marx, tesla, einstein, emperor];
+export const heroes = [kael, blaze, marx, tesla, einstein, emperor, kirk];
 export const unlocks = [1, 1, 1, 5, 10, 20, 30, 40, 1, 45];
 // Both ultimate variants share the original rank in existing saves.
 export const rankSlot = (i: number) => (i === 9 ? 8 : i);
@@ -184,18 +185,16 @@ register(
 );
 register(
   emperor,
-  catalog.Kael.moves
-    .slice(3, 8)
-    .map((m, i) => ({
-      ...m,
-      name: [
-        "Parade",
-        "Aigle plongeant",
-        "Feu de peloton",
-        "Coup de grâce",
-        "Garde impériale",
-      ][i],
-    })),
+  catalog.Kael.moves.slice(3, 8).map((m, i) => ({
+    ...m,
+    name: [
+      "Parade",
+      "Aigle plongeant",
+      "Feu de peloton",
+      "Coup de grâce",
+      "Garde impériale",
+    ][i],
+  })),
   [
     "Charge en avant et traverse les ennemis.",
     "Remonte vers les plateformes en projetant les ennemis.",
@@ -205,6 +204,7 @@ register(
   ],
 );
 register(marx, marxExtras, marxTips);
+register(kirk, speechExtras, speechTips);
 register(einstein, extraTime, timeTips);
 register(tesla, teslaExtras, teslaTips);
 catalog.Blaze.moves.push({

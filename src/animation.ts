@@ -1,4 +1,10 @@
-import { empireCells, einsteinCells, teslaCells, marxCells } from "./frames.ts";
+import {
+  kirkCells,
+  empireCells,
+  einsteinCells,
+  teslaCells,
+  marxCells,
+} from "./frames.ts";
 import Phaser from "phaser";
 import type { Fighter } from "./sim.ts";
 
@@ -119,24 +125,28 @@ export function animate(
   const tesla = p.hero.id === "Nikola Tesla";
   const clock = p.hero.id === "Albert Einstein";
   const imperial = p.hero.id === "Napoléon";
-  const special = !imperial && !clock && !tesla && !marx && frame >= 16;
+  const voice = p.hero.id === "Charlie Kirk";
+  const special =
+    !voice && !imperial && !clock && !tesla && !marx && frame >= 16;
   const key = special ? "powers" : p.hero.id;
-  const cell = imperial
-    ? empireCells[frame]
-    : clock
-      ? einsteinCells[frame]
-      : tesla
-        ? teslaCells[frame]
-        : marx
-          ? marxCells[frame]
-          : special
-            ? frame - 16 + (p.hero.id === "Kael" ? 0 : 5)
-            : frame;
+  const cell = voice
+    ? kirkCells[frame]
+    : imperial
+      ? empireCells[frame]
+      : clock
+        ? einsteinCells[frame]
+        : tesla
+          ? teslaCells[frame]
+          : marx
+            ? marxCells[frame]
+            : special
+              ? frame - 16 + (p.hero.id === "Kael" ? 0 : 5)
+              : frame;
   if (f.texture.key !== key || f.frame.name !== String(cell))
     f.setTexture(key, String(cell));
   const blend = 1 - Math.exp(-dt * 0.105);
   const height =
-    (imperial || clock || tesla
+    (voice || imperial || clock || tesla
       ? frame >= 10
         ? 110
         : 94

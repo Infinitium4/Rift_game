@@ -449,3 +449,22 @@ kbd {
   width: 4cqw;
   height: 4cqw;
 }
+.sprite.Kirk {
+  background: url(/kirk.png) 0 0/300% auto no-repeat;
+  clip-path: inset(0 1% 1% 0);
+}
+.arsenal.kirk {
+  --accent: #69ffd2;
+}
+.arsenal header:has([data-hero="6"]) button[data-hero] {
+  min-width: 8.5cqw;
+  padding-inline: 0.35cqw;
+  font-size: 1.16cqw;
+}
+.arsenal header:has([data-hero="6"]) h2 {
+  display: none;
+}
+.lineup:has(button:nth-child(7)) button {
+  width: 12cqw;
+  font-size: 1.25cqw;
+}

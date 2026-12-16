@@ -8,6 +8,7 @@ import { debug } from "./debug.ts";
 import { Match, STEP_MS } from "./sim.ts";
 import { animate } from "./animation.ts";
 import {
+  kirkFrames,
   empireFrames,
   einsteinFrames,
   frames,
@@ -64,6 +65,7 @@ export class Arena extends Phaser.Scene {
   private night!: Phaser.GameObjects.Rectangle;
   private infantry: Phaser.GameObjects.Image[] = [];
   preload() {
+    this.load.image("Charlie Kirk", "/kirk.png");
     this.load.image("Napoléon", "/empire.png");
     this.load.image("inferno", "/inferno.png");
     this.load.image("district", "/district.png");
@@ -100,6 +102,9 @@ export class Arena extends Phaser.Scene {
       .setDepth(-0.5)
       .setScrollFactor(0)
       .setAlpha(0);
+    kirkFrames.forEach(([x, y, w, h], i) =>
+      this.textures.get("Charlie Kirk").add(String(i), 0, x, y, w, h),
+    );
     empireFrames.forEach(([x, y, w, h], i) =>
       this.textures.get("Napoléon").add(String(i), 0, x, y, w, h),
     );
@@ -439,6 +444,32 @@ export class Arena extends Phaser.Scene {
                 : "J1",
         )
         .setPosition(x, y - 119);
+      if (p.confused) {
+        tag.setText(
+          tag.text + " · INVERSÉ " + (p.confused / 60).toFixed(1) + " s",
+        );
+        for (let j = 0; j < 3; j++)
+          g.fillStyle(0x66ffcf, 1).fillCircle(
+            x + Math.cos(t * 0.14 + j * 2.094) * 28,
+            y - 94 + Math.sin(t * 0.14 + j * 2.094) * 6,
+            4,
+          );
+      }
+      if (act && (act.move.kind === "speech" || act.move.kind === "rally")) {
+        const m = act.move;
+        const u = (act.t - m.wind) / m.time;
+        if (wind) g.lineStyle(2, c, 0.45).strokeCircle(x, y - 42, m.range);
+        else
+          for (let j = 0; j < 3; j++) {
+            const r = u - j * 0.16;
+            if (r >= 0)
+              g.lineStyle(5, c, 1 - r).strokeCircle(
+                x,
+                y - 42,
+                10 + r * m.range,
+              );
+          }
+      }
       if (p.empire)
         tag.setText(tag.text + " · +25% · " + Math.ceil(p.empire / 60) + "s");
       if (this.remote !== undefined)

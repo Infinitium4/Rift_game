@@ -4,6 +4,8 @@ import { equipUltimate, learn, selected } from "./progression.ts";
 import "./tree.css";
 import {
   frames,
+  kirkFrames,
+  kirkCells,
   empireFrames,
   empireCells,
   einsteinFrames,
@@ -75,21 +77,24 @@ function comparison(m: Move, n: Move) {
 function preview(id: string, pose: number) {
   const marx = id === "Karl Marx";
   const imperial = id === "Napoléon";
-  const special = !imperial && (marx || pose >= 6);
+  const voice = id === "Charlie Kirk";
+  const special = !voice && !imperial && (marx || pose >= 6);
   const tesla = id === "Nikola Tesla";
   const clock = id === "Albert Einstein";
-  const rect = imperial
-    ? empireFrames[empireCells[pose + 10]]
-    : clock
-      ? einsteinFrames[einsteinCells[pose + 10]]
-      : tesla
-        ? teslaFrames[teslaCells[pose + 10]]
-        : marx
-          ? marxFrames[marxCells[pose + 10]]
-          : special
-            ? [(pose - 6) * 396.6, id === "Kael" ? 0 : 396, 396, 396]
-            : frames[id as keyof typeof frames][10 + pose];
-  return `<svg class="pose" style="width:${(17 * rect[2]) / Math.max(rect[2], rect[3])}cqw;height:${(17 * rect[3]) / Math.max(rect[2], rect[3])}cqw" viewBox="${rect.join(" ")}"><image href="/${imperial ? "empire" : clock ? "einstein" : tesla ? "tesla-poses" : marx ? "marx" : special ? "powers" : id.toLowerCase()}.png" width="${!clock && !tesla && special ? 1983 : 1254}" height="${!clock && !tesla && special ? 793 : 1254}"/></svg>`;
+  const rect = voice
+    ? kirkFrames[kirkCells[pose + 10]]
+    : imperial
+      ? empireFrames[empireCells[pose + 10]]
+      : clock
+        ? einsteinFrames[einsteinCells[pose + 10]]
+        : tesla
+          ? teslaFrames[teslaCells[pose + 10]]
+          : marx
+            ? marxFrames[marxCells[pose + 10]]
+            : special
+              ? [(pose - 6) * 396.6, id === "Kael" ? 0 : 396, 396, 396]
+              : frames[id as keyof typeof frames][10 + pose];
+  return `<svg class="pose" style="width:${(17 * rect[2]) / Math.max(rect[2], rect[3])}cqw;height:${(17 * rect[3]) / Math.max(rect[2], rect[3])}cqw" viewBox="${rect.join(" ")}"><image href="/${voice ? "kirk" : imperial ? "empire" : clock ? "einstein" : tesla ? "tesla-poses" : marx ? "marx" : special ? "powers" : id.toLowerCase()}.png" width="${!clock && !tesla && special ? 1983 : 1254}" height="${!clock && !tesla && special ? 793 : 1254}"/></svg>`;
 }
 export function roster(
   ui: HTMLElement,
