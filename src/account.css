@@ -1,0 +1,44 @@
+#account {
+  position: absolute;
+  top: 2cqw;
+  right: 2cqw;
+  font-size: 1.35cqw;
+}
+#account small {
+  display: block;
+  color: #ffdd82;
+  font-size: 1cqw;
+}
+.identity form {
+  display: grid;
+  width: 30cqw;
+  gap: 1.3cqw;
+  text-align: left;
+}
+.identity label {
+  font-size: 1.3cqw;
+  color: #96defa;
+}
+.identity input:not([type="checkbox"]) {
+  width: 100%;
+  margin-top: 0.3cqw;
+  letter-spacing: normal;
+  text-transform: none;
+  color: white;
+  font: 1.35cqw sans-serif;
+  padding: 0.75cqw;
+}
+.identity .copy {
+  display: flex;
+  align-items: center;
+  color: white;
+}
+.identity input[type="checkbox"] {
+  width: 1.4cqw;
+  height: 1.4cqw;
+  margin-right: 0.6cqw;
+}
+.identity output {
+  color: #ffdc76;
+  max-width: 70cqw;
+}

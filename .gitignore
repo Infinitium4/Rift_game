@@ -6,3 +6,6 @@ dist
 !.env.example
 *.log
 coverage/
+
+*.sqlite
+*.sqlite-*

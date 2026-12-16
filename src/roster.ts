@@ -36,7 +36,10 @@ let storage: Storage | undefined;
 try {
   storage = window.localStorage;
 } catch {}
-export const progress = new Progress(storage);
+export let progress = new Progress(storage);
+export function setProgress(p: Progress) {
+  progress = p;
+}
 export const prepared = (h: Hero, i: number) =>
   build(h, progress.profiles[h.id], i);
 const xpBar = (xp: number, promoted = false) =>
