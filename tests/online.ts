@@ -120,8 +120,10 @@ for (const mode of [2, 4, "bots"])
           65,
         );
         try {
-          for (const result of await Promise.all(results))
+          for (const result of await Promise.all(results)) {
             assert.equal(result.winner, coop ? 1 : 0);
+            if (coop) assert.ok(result.tier >= 1 && result.tier <= 3);
+          }
           assert.equal(local.winner!.index % 2, coop ? 1 : 0);
           back.emit("again");
           const lobby = await next(back, "lobby");

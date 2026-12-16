@@ -1,4 +1,4 @@
-import { recruits, rollTier } from "../src/loot.ts";
+import { botTier, recruits, rollTier } from "../src/loot.ts";
 import { levels } from "../src/levels.ts";
 import { randomBytes } from "node:crypto";
 import { Server, type Socket } from "socket.io";
@@ -54,7 +54,7 @@ export function rooms(http: HttpServer) {
     send(r, "result", {
       winner: m.winner!.index % 2,
       receipt: randomBytes(16).toString("hex"),
-      tier: rollTier(),
+      tier: r.seats[1]?.bot ? botTier(r.seats[1].bot) : rollTier(),
       damage: m.damage,
       kos: m.kos,
     });

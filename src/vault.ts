@@ -45,7 +45,7 @@ export function vault(ui: HTMLElement, p: Progress) {
  <span>${v.chests[i] ? "Ouvrir" : "Vide"}</span></button>`,
    )
    .join("")}</div>
- <output>${message || "Victoire en ligne · 1 coffre　 /　 Défaite · 15 pièces　 /　 Boss · Épique ou légendaire"}</output>
+ <output>${message || "Victoire IA ou en ligne · 1 coffre　 /　 Défaite en ligne · 15 pièces　 /　 Boss · Épique ou légendaire"}</output>
  <div class="vaultBottom"><article><h3>Défis quotidiens　<small>Minuit UTC</small></h3>
  ${quests.map((q, i) => `<div class="task"><div>${q.title} · ${v.counts[i]} / ${q.goal}<progress max="${q.goal}" value="${v.counts[i]}"></progress></div><button data-claim="${i}" style="color:${tiers[q.tier].color}" ${v.claimed[i] || v.counts[i] < q.goal ? "disabled" : ""}>${v.claimed[i] ? "Reçu" : "+" + tiers[q.tier].name}</button></div>`).join("")}</article>
  <article><h3>Recrutement　<small>Fragments ou pièces</small></h3>

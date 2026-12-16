@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Progress } from "../src/progression.ts";
-import { claim, daily, openChest, recruit, rollTier } from "../src/loot.ts";
+import {
+  botTier,
+  claim,
+  daily,
+  openChest,
+  recruit,
+  rollTier,
+} from "../src/loot.ts";
 import { Match } from "../src/sim.ts";
 import { kael } from "../src/kael.ts";
 import { blaze } from "../src/blaze.ts";
@@ -85,4 +92,34 @@ test("No farming in training, local party shares loot, legacy progress retained"
   assert.ok(recruit(q.loot, 1));
   assert.equal(q.loot.coins, 0);
   assert.ok(q.unlocked("Albert Einstein"));
+});
+test("AI chest odds by difficulty and solo victory payouts", () => {
+  const odds = [
+    [55, 30, 12, 3],
+    [30, 40, 24, 6],
+    [0, 45, 43, 12],
+  ];
+  for (const [index, expected] of odds.entries()) {
+    const level = index + 1,
+      counts = [0, 0, 0, 0];
+    for (let i = 0; i < 100; i++)
+      counts[botTier(level, () => (i + 0.5) / 100)]++;
+    assert.deepEqual(counts, expected);
+    const p = new Progress();
+    for (const [training, won] of [
+      [true, true],
+      [false, false],
+      [false, true],
+    ]) {
+      const m = new Match(kael, blaze, undefined, training);
+      m.winner = m.players[won ? 0 : 1];
+      p.reward(m, true, level);
+      p.reward(m, true, level);
+      assert.equal(
+        p.loot.chests.reduce((a, b) => a + b),
+        Number(!training && won),
+      );
+    }
+    if (level === 3) assert.equal(p.loot.chests[0], 0);
+  }
 });

@@ -1,4 +1,5 @@
 import { account, badge, refreshBadge, resumeAccount } from "./account.ts";
+import {botOddsLabel} from "./loot.ts";
 import { vault } from "./vault.ts";
 import { backups } from "./backups.ts";
 import { online } from "./online.ts";
@@ -172,7 +173,7 @@ function select() {
     );
   screen = "select";
   game.hidden = true;
-  ui.innerHTML = `<div class="shade selection"><div class="row"><h2>${mode()}</h2>${cpu ? button("difficulty", "‹　" + levels[difficulty()] + "　›") : ""}</div><h1>Choisis tes combattants</h1><div class="row">${team()
+  ui.innerHTML = `<div class="shade selection"><div class="row"><h2>${mode()}</h2>${cpu ? button("difficulty", "‹　" + levels[difficulty()] + "　›") : ""}</div>${cpu&&!training?"<b>"+botOddsLabel(level)+"</b>":""}<h1>Choisis tes combattants</h1><div class="row">${team()
     .map(
       (h, i) =>
         `<div class="card">${i && cpu ? (difficulty() ? "Bot" : "Mannequin") : "Joueur " + (i + 1)}<div class="sprite ${h.id}"></div>${button("swap" + i, "‹　" + h.id + "　›")}<p class="small" style="margin-top:1cqw">${h.id==="Charlie Kirk"?"Soutien • Brouillage":h.id === "Napoléon" ? "Légendaire • Commandement" : h.id === "Albert Einstein" ? "Soutien • Temps" : h.id === "Nikola Tesla" ? "Inventeur • Contrôle" : h.id === "Karl Marx" ? "Tract · +1 étoile par impact" : h.id === kael.id ? "Épéiste • Corps à corps" : "Pyromancienne • Distance"} • ${h.hp} PV<br>${h.moves.map((m, k) => "<b>" + labels[i][4 + k] + "</b> " + m.name).join("　")}</p>${i && cpu ? "" : `<button class="manage" id="manage${i}">Équipement · Niv. ${levelOf(progress.profiles[h.id])} <b></b></button>`}</div>`,
@@ -242,7 +243,7 @@ function update(m: Match) {
       ui.innerHTML = report(m);
       return;
     }
-    const rows = progress.reward(m, cpu);
+    const rows = progress.reward(m, cpu,arena.level);
     ui.innerHTML = `<div class="shade victory"><h1>${cpu ? (m.winner.index ? "Défaite" : "Victoire") : "Victoire · Joueur " + (1 + m.winner.index)}</h1><div class="row">${results(rows)}</div>${progress.prize ? "<b>" + progress.prize + "</b>" : ""}<div class="row">${button("menu", "Menu")}${button("fight", "Rejouer", true)}${button("play", "Sélection")}</div></div>`;
     return;
   }

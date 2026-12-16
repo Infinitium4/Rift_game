@@ -89,6 +89,28 @@ export function daily(v: Loot, duels = 0, damage = 0, missions = 0) {
     (q, i) => (v.counts[i] = Math.min(q.goal, v.counts[i] + gains[i])),
   );
 }
+// Percentages in tier order, indexed by AI level minus one.
+const botOdds = [
+  [55, 30, 12, 3],
+  [30, 40, 24, 6],
+  [0, 45, 43, 12],
+];
+export function botTier(level: number, random = Math.random) {
+  const odds = botOdds[level - 1] ?? botOdds[0];
+  let roll = random() * 100;
+  for (let i = 0; i < odds.length - 1; i++) {
+    if (roll < odds[i]) return i;
+    roll -= odds[i];
+  }
+  return odds.length - 1;
+}
+export function botOddsLabel(level: number) {
+  const odds = botOdds[level - 1] ?? botOdds[0];
+  return (
+    "Victoire IA · 1 coffre　" +
+    odds.map((chance, i) => tiers[i].name + " " + chance + " %").join(" · ")
+  );
+}
 export function rollTier(boss = false) {
   const r = Math.random();
   if (boss) return r < 0.8 ? 2 : 3;
@@ -151,7 +173,9 @@ export function openChest(
   v.coins += coins;
   const rewards: Reward[] = [{ label: "+" + coins + " pièces" }];
   if (tier.xp) {
-    const candidates = eligible.filter((h) => h.profile.xp < Number.MAX_SAFE_INTEGER);
+    const candidates = eligible.filter(
+      (h) => h.profile.xp < Number.MAX_SAFE_INTEGER,
+    );
     if (candidates.length) {
       const { id, profile } =
         candidates[Math.floor(random() * candidates.length)];

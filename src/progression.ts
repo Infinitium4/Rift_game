@@ -5,6 +5,7 @@ import {
   tiers,
   recruits,
   daily,
+  botTier,
   rollTier,
 } from "./loot.ts";
 import { levels } from "./levels.ts";
@@ -338,12 +339,16 @@ export class Progress {
       this.error = true;
     }
   }
-  reward(m: Match, cpu: boolean) {
+  reward(m: Match, cpu: boolean, difficulty = 2) {
     if (!m.winner || m.training || this.paid.has(m)) return [];
     this.paid.add(m);
     daily(this.loot, 1, m.damage[0] + (cpu ? 0 : m.damage[1]));
     this.prize = "";
-    if (!cpu) {
+    if (cpu && m.winner === m.players[0]) {
+      const tier = botTier(difficulty);
+      this.loot.chests[tier]++;
+      this.prize = "+1 coffre " + tiers[tier].name;
+    } else if (!cpu) {
       const tier = rollTier();
       this.loot.chests[tier]++;
       this.loot.coins += 15;

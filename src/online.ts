@@ -1,6 +1,7 @@
 import type { Progress } from "./progression.ts";
 import { io } from "socket.io-client";
 import type { Arena } from "./render.ts";
+import { botOddsLabel } from "./loot.ts";
 import { levels } from "./bot.ts";
 import { heroes } from "./powers.ts";
 import { clear, labels, read } from "./input.ts";
@@ -38,7 +39,7 @@ export function online(
     level = 2;
   const home = () => {
     wrap(
-      `<h1>En ligne</h1><h2>Créer un salon privé</h2><div class="row"><button data-size="2">1 contre 1</button><button data-size="4">2 contre 2</button></div><div class="row"><button class="gold" data-size="bots">2 contre 2 bots</button><button data-level>‹ IA · ${levels[level]} ›</button></div><form><input placeholder="Code du salon" aria-label="Code du salon" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>Rejoindre</button></form><p>Sky Ruins · 3 vies · Statistiques de base · Coffre en cas de victoire · 15 min max</p>`,
+      `<h1>En ligne</h1><h2>Créer un salon privé</h2><div class="row"><button data-size="2">1 contre 1</button><button data-size="4">2 contre 2</button></div><div class="row"><button class="gold" data-size="bots">2 contre 2 bots</button><button data-level>‹ IA · ${levels[level]} ›</button></div><b data-odds>${botOddsLabel(level)}</b><form><input placeholder="Code du salon" aria-label="Code du salon" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>Rejoindre</button></form><p>Sky Ruins · 3 vies · Statistiques de base · Coffre en cas de victoire · 15 min max</p>`,
     );
     ui.querySelector("form")!.onsubmit = (e) => {
       e.preventDefault();
@@ -84,6 +85,7 @@ export function online(
     if (d.level !== undefined) {
       level = (level % 3) + 1;
       button.textContent = "‹ IA · " + levels[level] + " ›";
+      ui.querySelector("[data-odds]")!.textContent = botOddsLabel(level);
       return;
     }
     if (d.size)
@@ -107,7 +109,7 @@ export function online(
     const team = (i: number) =>
       `<section class="squad t${i}"><strong>${coop ? (i ? "Bots · " + levels[coop] : "Votre équipe") : "Équipe " + side(i)}</strong>${seats.map((p, j) => (j % 2 !== i ? "" : `<div>${coop ? (i ? "Bot " : "J") + (1 + Math.floor(j / 2)) : "J" + (j + 1)}${j === you ? " · Toi" : ""}　${p ? heroes[p.hero].id : "Place libre"} <b>${!p ? "" : !p.online ? "Absent" : p.ready ? "✓ Prêt" : "…"}</b></div>`)).join("")}</section>`;
     wrap(
-      `<h2>${coop ? "2 contre 2 bots" : seats.length / 2 + "v" + seats.length / 2}　·　Code à partager　<mark>${code}</mark></h2><div class="row">${team(0)}${team(1)}</div><div class="lineup">${allowed
+      `<h2>${coop ? "2 contre 2 bots" : seats.length / 2 + "v" + seats.length / 2}　·　Code à partager　<mark>${code}</mark></h2><div class="row">${team(0)}${team(1)}</div>${coop ? "<b>" + botOddsLabel(coop) + "</b>" : ""}<div class="lineup">${allowed
         .map((i) => {
           const h = heroes[i];
           return `<button data-pick="${i}" class="${me.hero === i ? "picked" : ""}" ${me.ready ? "disabled" : ""}><div class="sprite ${h.id}"></div>${h.id}</button>`;
