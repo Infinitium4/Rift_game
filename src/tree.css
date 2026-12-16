@@ -1,0 +1,305 @@
+.shade.arsenal {
+  gap: 1cqw;
+}
+.arsenal nav,
+.arsenal nav div,
+.treePage,
+.branches,
+.mastery {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+}
+.arsenal nav {
+  width: 94cqw;
+  justify-content: space-between;
+}
+.arsenal nav input {
+  background: #101f3e;
+  color: white;
+  font: inherit;
+  width: 17cqw;
+  border: 1px solid #7694be;
+  padding: 0.4cqw 0.8cqw;
+}
+.arsenal nav button {
+  padding: 0.52cqw 1.24cqw;
+}
+.treePage,
+.mastery {
+  width: 94cqw;
+  height: 42cqw;
+  align-items: stretch;
+}
+.branches,
+.treePage aside,
+.mastery > section,
+.quest {
+  background: linear-gradient(145deg, #1d3559ee, #0c172f);
+  border: 1px solid #6681a5;
+  border-top: 0.22cqw solid var(--accent);
+}
+.branches {
+  width: 62cqw;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background:
+    radial-gradient(ellipse at 50% 92%, #30609a68, transparent 58%),
+    radial-gradient(#9fbfff38 0.06cqw, transparent 0.08cqw) 0 0/1.6cqw 1.6cqw,
+    linear-gradient(#071126eb, #08142ae0),
+    url(/district.png) center/cover;
+}
+.branches:active {
+  cursor: grabbing;
+}
+.talentMap,
+.links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.links {
+  pointer-events: none;
+  fill: none;
+  stroke: #354764;
+  stroke-width: 0.19;
+}
+.links .lit,
+.links .route {
+  stroke: var(--hue);
+  filter: drop-shadow(0 0 0.22px var(--hue));
+}
+.links .route {
+  stroke-dasharray: 0.45 0.38;
+}
+.limb strong,
+.originName {
+  position: absolute;
+  top: 1cqw;
+  transform: translateX(-50%);
+  color: var(--hue);
+  font-style: italic;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.limb small {
+  color: #c4cce1;
+  font-size: 1cqw;
+}
+.arsenal .node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 3.85cqw;
+  height: 3.85cqw;
+  padding: 0.76cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 0.16cqw solid #52698c;
+  color: #859cbf;
+  box-shadow:
+    0 0 0 0.23cqw #080f24,
+    inset 0 0 0.65cqw #47619c77;
+  background: #101e38;
+  letter-spacing: 0;
+  translate: none;
+}
+.node svg {
+  width: 100%;
+  height: 100%;
+}
+.node span {
+  position: absolute;
+  top: 111%;
+  white-space: nowrap;
+  background: #09152cf5;
+  padding: 0 0.28cqw;
+  font-size: 1.04cqw;
+  color: #b8cae5;
+}
+.node b {
+  position: absolute;
+  right: -0.38cqw;
+  top: -0.38cqw;
+  border-radius: 50%;
+  background: #102039;
+  width: 1.4cqw;
+  font-size: 1.1cqw;
+  color: #ffd165;
+}
+.arsenal .major {
+  border-radius: 26%;
+  width: 4.15cqw;
+  height: 4.15cqw;
+  border-color: #bc9556;
+  color: #ffdd91;
+}
+.arsenal .available,
+.arsenal .learned {
+  border-color: var(--hue);
+  color: var(--hue);
+  box-shadow: 0 0 1cqw color-mix(in srgb, var(--hue) 40%, transparent);
+}
+.arsenal .learned {
+  background: var(--hue);
+  color: #091731;
+}
+.node.learned span,
+.node.available span {
+  color: var(--hue);
+}
+.arsenal .node:is([aria-pressed="true"], :hover, :focus-visible) {
+  outline: 0.16cqw solid white;
+  outline-offset: 0.22cqw;
+  z-index: 3;
+}
+.node.spark {
+  animation: unlock 0.6s;
+}
+@keyframes unlock {
+  25% {
+    box-shadow: 0 0 3cqw var(--hue);
+    scale: 1.12;
+    background: white;
+  }
+}
+.origin {
+  position: absolute;
+  top: 32.4cqw;
+  left: 28cqw;
+  width: 6cqw;
+  height: 6cqw;
+  border: 0.23cqw double #ffd685;
+  border-radius: 50%;
+  background: linear-gradient(#26497d, #10223c);
+  overflow: hidden;
+  box-shadow: 0 0 1.5cqw #ffc15566;
+}
+.origin .sprite {
+  width: 100%;
+  height: 100%;
+}
+.originName {
+  top: 38.8cqw;
+  left: 50%;
+  color: #ffe09f;
+  font-size: 1.22cqw;
+}
+.tools,
+.guide {
+  position: absolute;
+  bottom: 0.9cqw;
+  background: #0a1630de;
+}
+.tools {
+  left: 1cqw;
+  display: flex;
+}
+.arsenal .tools button {
+  padding: 0.25cqw 0.65cqw;
+  transform: none;
+  font-size: 1.2cqw;
+  letter-spacing: 0;
+}
+.guide {
+  right: 1cqw;
+  color: #97b4db;
+  font-size: 1.05cqw;
+  pointer-events: none;
+}
+.treePage aside .upgrade {
+  font-size: 1.32cqw;
+  letter-spacing: 0;
+  padding-inline: 0.3cqw;
+}
+.treePage aside {
+  flex: 1;
+  padding: 1.35cqw;
+}
+.beads {
+  margin: 0.75cqw auto 1.2cqw;
+  display: flex;
+  gap: 0.4cqw;
+  transform: skew(-14deg);
+}
+.beads i {
+  height: 0.68cqw;
+  background: #425373;
+  flex: 1;
+}
+.beads .spent {
+  background: var(--accent);
+}
+.beads .open {
+  background: #ffd065;
+  box-shadow: 0 0 0.4cqw #ffa638;
+}
+.treePage .metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7cqw;
+  font-size: 1.14cqw;
+  margin: 1cqw 0 1.6cqw;
+}
+.metrics div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #47587b;
+  padding-bottom: 0.4cqw;
+}
+.treePage button:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+.mastery > section {
+  width: 32cqw;
+  display: grid;
+  place-content: center;
+  padding: 2cqw;
+}
+.mastery > div {
+  flex: 1;
+  display: grid;
+  gap: 0.75cqw;
+}
+.quest {
+  padding: 0.68cqw 1.6cqw;
+}
+.quest .line:last-child {
+  color: #c3d6ee;
+  font-size: 1.16cqw;
+}
+.titlesWon {
+  font-size: 1.24cqw;
+  color: #95faff;
+}
+.arsenal .stage button {
+  position: absolute;
+  bottom: 0.4cqw;
+  right: 0;
+  font-size: 1.04cqw;
+  padding: 0.36cqw 0.65cqw;
+}
+.demoTitle {
+  display: inline-block;
+  margin: 2cqw;
+  background: #0d1834ec;
+  padding: 0.5cqw 2cqw;
+  transform: skew(-6deg);
+}
+.selection .manage {
+  max-width: 27cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.victory:has(.titlesWon) {
+  gap: 0.8cqw;
+}
+.victory:has(.titlesWon) .result .sprite {
+  width: 11cqw;
+  height: 11cqw;
+}

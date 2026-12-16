@@ -1,0 +1,133 @@
+.net {
+  gap: 1.55cqw;
+  background: linear-gradient(130deg, #060e21ed, #14264fef);
+}
+.net p,
+.net output {
+  margin: 0;
+  color: #a6c4df;
+  font-size: 1.35cqw;
+}
+.net form {
+  display: flex;
+  gap: 1cqw;
+  margin: 1cqw;
+}
+.net input,
+.net mark {
+  color: #ffdc79;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  background: #0a1530;
+  border: 1px solid #6889b5;
+  font: inherit;
+  padding: 0.45cqw 1cqw;
+}
+.net button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.t0 {
+  --team: #62eaff;
+}
+.t1 {
+  --team: #ff8676;
+}
+.squad {
+  width: 37cqw;
+  text-align: left;
+  background: #0a142d;
+  border-top: 0.22cqw solid var(--team);
+  padding: 1cqw 1.5cqw;
+  line-height: 1.65;
+}
+.squad strong,
+.squad b,
+.netHud b {
+  color: var(--team);
+}
+.squad b,
+.netHud b {
+  float: right;
+}
+.lineup {
+  display: flex;
+  gap: 0.8cqw;
+  margin: 0.75cqw;
+}
+.lineup button {
+  width: 15cqw;
+  transform: none;
+  padding: 0.75cqw 0.2cqw;
+  letter-spacing: 0;
+}
+.lineup .sprite {
+  width: 11cqw;
+  height: 11cqw;
+  margin-bottom: 0.6cqw;
+}
+.lineup .picked {
+  background: linear-gradient(#14628e, #11264c);
+  border-color: #ffdc79;
+  box-shadow: 0 0 1.2cqw #76eaff77;
+}
+.netHud {
+  display: grid;
+  grid-template-columns: 30cqw 30cqw;
+  justify-content: space-between;
+  margin: 1cqw;
+  gap: 0.45cqw;
+}
+.netHud div,
+.netKeys span {
+  background: #071026ec;
+  padding: 0.45cqw 0.85cqw;
+  text-align: left;
+  font-size: 1.25cqw;
+  border-left: 0.3cqw solid var(--team);
+}
+.netHud progress {
+  display: block;
+  width: 100%;
+  height: 0.85cqw;
+  accent-color: var(--team);
+}
+.netKeys {
+  position: absolute;
+  bottom: 1cqw;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 0.32cqw;
+}
+.netKeys span {
+  font-size: 1.08cqw;
+  padding: 0.55cqw;
+}
+.netKeys b {
+  color: #ffcd62;
+}
+.sync:not(:empty) {
+  position: absolute;
+  left: 50%;
+  top: 32%;
+  transform: translateX(-50%);
+  background: #071026ed;
+  padding: 1cqw 2cqw;
+  font-size: 2cqw;
+}
+.quitNet {
+  position: absolute;
+  top: 1cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.12cqw;
+  padding: 0.45cqw;
+}
+.center:has(#online) {
+  gap: 1.18cqw;
+  top: 7%;
+}
+#online {
+  color: #8bfaff;
+}

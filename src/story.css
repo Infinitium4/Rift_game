@@ -1,0 +1,125 @@
+.atlas {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#091430e8, transparent 36%, #2b214233 60%, #0a142deb),
+    url(/district.png) center/cover;
+}
+.atlas header,
+.loadout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: absolute;
+  left: 4cqw;
+  right: 4cqw;
+  z-index: 1;
+}
+.atlas header {
+  top: 2cqw;
+  letter-spacing: 0.13em;
+}
+.atlas h1 {
+  font-size: 4cqw;
+  letter-spacing: 0;
+  text-shadow: 0 0.32cqw #111a38;
+}
+.route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.atlas .mission {
+  position: absolute;
+  top: 50.4%;
+  left: 23.6%;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  width: 7cqw;
+  height: 7cqw;
+  border-radius: 50%;
+  border: 0.35cqw solid #fff4aa;
+  outline: 0.36cqw solid #281938;
+  box-shadow: 0 0 2cqw #ffb444;
+  background: radial-gradient(#ffe481, #ec900f);
+}
+.mission.second {
+  left: 74.4%;
+  top: 42%;
+  background: radial-gradient(#ffab57, #e04425);
+}
+.mission:disabled {
+  filter: grayscale(0.85);
+  cursor: default;
+}
+.mission strong {
+  font-size: 3.3cqw;
+  font-weight: 900;
+  color: #142040;
+  font-style: italic;
+}
+.mission span {
+  position: absolute;
+  left: 50%;
+  top: 118%;
+  transform: translateX(-50%) skew(-6deg);
+  background: #121c39f5;
+  border-bottom: 0.22cqw solid #ffcf36;
+  width: 29cqw;
+  padding: 0.7cqw;
+  font-size: 1.75cqw;
+  letter-spacing: 0.04em;
+}
+.mission small {
+  display: block;
+  color: #ffdc7f;
+  font-size: 1.12cqw;
+  margin-top: 0.25cqw;
+}
+.loadout {
+  bottom: 1.65cqw;
+  background: #0d1832ee;
+  border: 0.12cqw solid #7d9bb8;
+  border-left: 0.35cqw solid #ffcf36;
+  padding: 0.75cqw 2cqw;
+  height: 8cqw;
+}
+.loadout .sprite {
+  width: 9cqw;
+  height: 9cqw;
+  margin: -2cqw 0 0;
+}
+.loadout b {
+  display: block;
+  font-size: 1.12cqw;
+  margin-bottom: 0.3cqw;
+}
+.loadout p {
+  font-size: 1.35cqw;
+  text-align: right;
+  line-height: 1.5;
+}
+.objective {
+  position: absolute;
+  right: 3cqw;
+  top: 2cqw;
+  background: #101933ed;
+  transform: skew(-6deg);
+  min-width: 30cqw;
+  padding: 0.75cqw 1cqw;
+  border-bottom: 0.2cqw solid #ffbd51;
+}
+.objective div {
+  height: 0.45cqw;
+  background: #4f4356;
+  margin: 0.5cqw 0;
+}
+.objective i {
+  display: block;
+  height: 100%;
+  background: #ff8258;
+}
+.objective small {
+  letter-spacing: 0.05em;
+}

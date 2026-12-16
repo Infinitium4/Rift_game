@@ -1,0 +1,233 @@
+import { tree, mastery, navigate } from "./treeView.ts";
+import { modify, allowance, refundable } from "./talents.ts";
+import { equipUltimate, learn, selected } from "./progression.ts";
+import "./tree.css";
+import {
+  frames,
+  einsteinFrames,
+  einsteinCells,
+  teslaCells,
+  teslaFrames,
+  marxCells,
+  marxFrames,
+} from "./frames.ts";
+import {
+  catalog,
+  heroes,
+  passives,
+  ranked,
+  rankSlot,
+  unlocks,
+} from "./powers.ts";
+import {
+  basicAttack,
+  Progress,
+  build,
+  equip,
+  levelOf,
+  points,
+  upgrade,
+} from "./progression.ts";
+import { icon } from "./icons.ts";
+import type { Hero, Move } from "./types.ts";
+import { labels } from "./input.ts";
+import "./roster.css";
+let storage: Storage | undefined;
+try {
+  storage = window.localStorage;
+} catch {}
+export const progress = new Progress(storage);
+export const prepared = (h: Hero, i: number) =>
+  build(h, progress.profiles[h.id], i);
+const xpBar = (xp: number, promoted = false) =>
+  `<div class="xp ${promoted ? "newLevel" : ""}"><i style="width:${xp >= 4900 ? 100 : xp % 100}%"></i></div>`;
+export const warning = () =>
+  progress.error
+    ? '<div class="warning">Sauvegarde locale indisponible</div>'
+    : "";
+function comparison(m: Move, n: Move) {
+  const rows: [string, keyof Move, string][] = [
+    ["Dégâts", "damage", ""],
+    ["Recharge", "cool", " s"],
+    ["Portée / rayon", "range", " px"],
+    ["Projection", "power", ""],
+    [
+      m.buff ? "Durée de l’effet" : m.duration ? "Persistance" : "Durée",
+      m.buff ? "buff" : "time",
+      " s",
+    ],
+    ["Vitesse", "speed", " px/pas"],
+  ];
+  return rows
+    .filter(([, key]) => m[key] != null && m[key] !== 0)
+    .map(([label, key, unit]) => {
+      const fmt = (v: Move) =>
+        unit === " s" ? (Number(v[key]) / 60).toFixed(2) : String(v[key]);
+      return `<div class="compare"><span>${label}</span><strong>${fmt(m)}${unit}</strong><b>${m[key] === n[key] ? "—" : fmt(n) + unit}</b></div>`;
+    })
+    .join("");
+}
+function preview(id: string, pose: number) {
+  const marx = id === "Karl Marx";
+  const special = marx || pose >= 6;
+  const tesla = id === "Nikola Tesla";
+  const clock = id === "Albert Einstein";
+  const rect = clock
+    ? einsteinFrames[einsteinCells[pose + 10]]
+    : tesla
+      ? teslaFrames[teslaCells[pose + 10]]
+      : marx
+        ? marxFrames[marxCells[pose + 10]]
+        : special
+          ? [(pose - 6) * 396.6, id === "Kael" ? 0 : 396, 396, 396]
+          : frames[id as keyof typeof frames][10 + pose];
+  return `<svg class="pose" style="width:${(17 * rect[2]) / Math.max(rect[2], rect[3])}cqw;height:${(17 * rect[3]) / Math.max(rect[2], rect[3])}cqw" viewBox="${rect.join(" ")}"><image href="/${clock ? "einstein" : tesla ? "tesla-poses" : marx ? "marx" : special ? "powers" : id.toLowerCase()}.png" width="${!clock && !tesla && special ? 1983 : 1254}" height="${!clock && !tesla && special ? 793 : 1254}"/></svg>`;
+}
+export function roster(
+  ui: HTMLElement,
+  h: Hero,
+  player: number,
+  back: (selected: Hero) => void,
+  show: (hero: Hero, m: Move, close: () => void) => void,
+  choices = heroes,
+) {
+  const view = { x: 0, y: 0, zoom: 1 };
+  let confirmReset = false;
+  const BASIC = -1;
+  let index = 0,
+    tab = 0,
+    focus = 0,
+    unlocked = -1;
+  function paint() {
+    const id = h.id,
+      p = progress.profiles[id],
+      b = selected(p, player),
+      level = levelOf(p),
+      basic = index === BASIC,
+      rank = basic ? p.basicRank : p.ranks[rankSlot(index)],
+      list = catalog[id];
+    const active = basic || level >= unlocks[index],
+      current = prepared(h, player),
+      m = basic
+        ? { ...current.moves[0], pose: 0 }
+        : modify(ranked(id, index, rank), current.talents ?? []),
+      next = basic
+        ? modify(
+            basicAttack(h, Math.min(rank + 1, 5)),
+            current.talents ?? [],
+            0,
+          )
+        : modify(
+            ranked(id, index, Math.min(rank + 1, 5)),
+            current.talents ?? [],
+          );
+    const key = (slot: number) => labels[player][slot + 6];
+    ui.innerHTML = `<section class="shade arsenal ${id.toLowerCase()}">
+ <header><button data-back>‹ Retour</button><h2>Combattants</h2>${choices.map((v, i) => `<button data-hero="${i}" class="${h === v ? "on" : ""}">${v.id}</button>`).join("")}<b>Joueur ${player + 1}</b></header>
+ <nav><div>${["Pouvoirs", "Talents", "Maîtrise"].map((title, i) => `<button data-tab="${i}" class="${tab === i ? "on" : ""}">${title}</button>`).join("")}</div>
+ <div>Build ${p.builds.map((_, i) => `<button data-build="${i}" class="${p.active[player] === i ? "on" : ""}">${i + 1}</button>`).join("")}<input maxlength="22" aria-label="Nom du build" title="Nom du build · sauvegarde automatique"></div></nav>
+ ${
+   tab === 1
+     ? tree(current, p, player, focus, unlocked, confirmReset)
+     : tab === 2
+       ? mastery(h, p)
+       : `<div class="columns">
+ <article><div class="line"><h2>${id}</h2><b>Niv. ${level}</b></div>
+ <div class="stage"><div class="sprite ${id}"></div>${preview(id, m.pose!)}<button data-demo>▶ Aperçu</button></div>
+ ${xpBar(p.xp)}<div class="line"><span>${level === 50 ? "Maximum" : (p.xp % 100) + " / 100 XP"}</span><b>${points(p)} pts disponibles</b></div>
+ <div class="line"><span>Vie · Vitesse</span>${current.hp} PV · ${+current.speed.toFixed(2)}</div>
+ <div class="line"><span>Victoires / Duels</span>${p.wins} / ${p.games}</div>
+ <div class="line"><span>Dégâts · K.O.</span>${p.damage} · ${p.kos}</div>
+ <h3>Compétence passive</h3>
+ <button data-passive>‹　${passives[b.passive][0]}　›</button>
+ <p>${passives[b.passive][1]}</p></article>
+ <article><h3>Pouvoirs　·　${b.skills.length} équipés</h3>
+ <button class="ability ${basic ? "on" : ""}" data-power="-1">${icon(id, 0)}<span>${h.moves[0].name} · Base</span><b>${p.basicRank}/5　${labels[player][4]}</b></button>
+ ${list.moves
+   .map((v, i) => {
+     const slot = b.skills.indexOf(i);
+     return `<button class="ability ${i === index ? "on" : ""} ${level < unlocks[i] ? "locked" : ""}" data-power="${i}">${icon(id, v.pose!)}<span>${v.name}</span><b>${level < unlocks[i] ? "Niv. " + unlocks[i] : i >= 8 ? (b.ultimate === i ? "✓ Ultime" : "Ultime") : slot >= 0 ? key(slot) : p.ranks[i] + "/5"}</b></button>`;
+   })
+   .join("")}</article>
+ <article><div class="line"><h3>${basic ? "Attaque de base" : index >= 8 ? (list.moves.length > 9 ? "Ultimes · rang partagé" : "Ultime") : "Spécial"}</h3><b>Rang ${rank} / 5</b></div>
+ <h2>${m.name}</h2><p class="tip">${basic ? "Chaque niveau rapporte 1 point de pouvoir. Chaque rang de cette attaque ajoute 1 dégât sur tes trois builds." : list.tips[index]}</p>
+ <div class="compare titles"><span>Statistiques</span>Actuel<b>${rank < 5 ? "Suivant" : "Max."}</b></div>
+ ${comparison(m, next)}
+ <button class="upgrade" data-up ${!active || rank === 5 || !points(p) ? "disabled" : ""}>${!active ? "Requiert le niveau " + unlocks[index] : rank === 5 ? "Rang maximal" : "Améliorer · 1 pt"}</button>
+ ${basic ? "<h3>Toujours équipée · " + labels[player][4] + "</h3>" : index >= 8 ? (b.ultimate === index ? "<h3>Ultime équipé · " + key(3) + "</h3>" : active ? `<button data-ultimate>Équiper · ${key(3)}</button>` : "") : active ? `<h3>Équiper sur</h3><div class="slots">${b.skills.map((v, i) => `<button data-slot="${i}" class="${v === index ? "on" : ""}">${key(i)}</button>`).join("")}</div>` : ""}
+ </article></div>`
+ }${warning()}</section>`;
+    unlocked = -1;
+    if (tab === 1) navigate(ui, view);
+    const input = ui.querySelector("input")!;
+    input.value = b.name;
+    input.oninput = () => {
+      b.name = input.value.trim() || "Build " + (p.active[player] + 1);
+      progress.save();
+    };
+    input.onblur = () => (input.value = b.name);
+    input.onkeydown = (e) => {
+      if (e.key === "Enter") input.blur();
+      e.stopPropagation();
+    };
+    ui.querySelector<HTMLElement>(".arsenal")!.onclick = (e) => {
+      const el = (e.target as Element).closest("button");
+      if (!el) return;
+      const d = el.dataset;
+      if (d.zoom !== undefined) return;
+      const reset = confirmReset && d.reset !== undefined;
+      confirmReset = !confirmReset && d.reset !== undefined;
+      if (d.demo !== undefined) {
+        show(current, m, paint);
+        return;
+      }
+      if (d.back !== undefined) {
+        back(h);
+        return;
+      }
+      if (d.hero !== undefined) {
+        h = choices[+d.hero];
+        index = 0;
+        focus = 0;
+      } else if (d.tab !== undefined) tab = +d.tab;
+      else if (d.node !== undefined) focus = +d.node;
+      else if (d.power !== undefined) index = +d.power;
+      else {
+        if (d.build !== undefined) p.active[player] = +d.build;
+        if (d.learn !== undefined && learn(p, player, focus)) unlocked = focus;
+        if (d.refund !== undefined && refundable(b.talents, focus))
+          b.talents = b.talents.filter((i) => i !== focus);
+        if (reset) b.talents = [];
+        if (d.passive !== undefined)
+          b.passive = (b.passive + 1) % passives.length;
+        if (d.slot !== undefined) equip(p, player, +d.slot, index);
+        if (d.ultimate !== undefined) equipUltimate(id, p, player, index);
+        if (d.up !== undefined && active)
+          upgrade(p, basic ? "basic" : rankSlot(index));
+        progress.save();
+      }
+      paint();
+    };
+  }
+  paint();
+}
+export function results(rows: ReturnType<Progress["reward"]>) {
+  return (
+    rows
+      .map(
+        (r) => `<article class="result ${r.level > r.old ? "promoted" : ""}">
+ <h2>J${r.index + 1} · ${r.id} · ${r.won ? "Victoire" : "Défaite"}</h2>
+ <div class="sprite ${r.id}"></div>
+ <div class="line">${r.damage} dégâts <span>${r.kos} élimination${r.kos === 1 ? "" : "s"}</span></div>
+ <div class="line"><b>Niv. ${r.old}${r.old === r.level ? "" : " → " + r.level}</b><strong>+${r.xp} XP</strong></div>
+ ${xpBar(r.total, r.level > r.old)}
+ <div class="line"><span>${r.level === 50 ? "Maximum" : (r.total % 100) + " / 100 XP"}</span><b>+${r.level - r.old} pt pouvoir</b></div>
+ ${r.level > r.old ? `<h3>Niveau ${r.level} atteint !</h3>` : ""}
+ ${allowance(r.level) > allowance(r.old) ? "<b>+1 pt de talent</b>" : ""}
+ ${r.titles.length ? `<p class="titlesWon">Titre · ${r.titles.join(" · ")}</p>` : ""}
+ ${r.unlocked.map((v) => "<b>Nouveau · " + v + "</b>").join("")}
+ </article>`,
+      )
+      .join("") + warning()
+  );
+}
