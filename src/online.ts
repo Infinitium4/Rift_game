@@ -1,3 +1,4 @@
+import type { Progress } from "./progression.ts";
 import { io } from "socket.io-client";
 import type { Arena } from "./render.ts";
 import { heroes } from "./powers.ts";
@@ -11,8 +12,10 @@ export function online(
   ui: HTMLElement,
   game: HTMLElement,
   exit: () => void,
-  completed: string[],
+  progress: Progress,
 ) {
+  const completed = progress.completed,
+    owned = progress.loot.owned;
   const socket = io({
     forceNew: true,
     transports: ["websocket"],
@@ -32,13 +35,14 @@ export function online(
   };
   const home = () => {
     wrap(
-      `<h1>En ligne</h1><h2>Créer un salon privé</h2><div class="row"><button data-size="2">1 contre 1</button><button data-size="4">2 contre 2</button></div><form><input placeholder="Code du salon" aria-label="Code du salon" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>Rejoindre</button></form><p>Sky Ruins · 3 vies · Statistiques de base · Sans XP · 15 min max</p>`,
+      `<h1>En ligne</h1><h2>Créer un salon privé</h2><div class="row"><button data-size="2">1 contre 1</button><button data-size="4">2 contre 2</button></div><form><input placeholder="Code du salon" aria-label="Code du salon" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>Rejoindre</button></form><p>Sky Ruins · 3 vies · Statistiques de base · Coffre en cas de victoire · 15 min max</p>`,
     );
     ui.querySelector("form")!.onsubmit = (e) => {
       e.preventDefault();
       if (socket.connected)
         socket.emit("enter", {
           completed,
+          owned,
           code: ui.querySelector("input")!.value.toUpperCase(),
         });
       else notice("Connexion au serveur…");
@@ -74,7 +78,7 @@ export function online(
       return;
     }
     if (!socket.connected) return;
-    if (d.size) socket.emit("enter", { size: +d.size, completed });
+    if (d.size) socket.emit("enter", { size: +d.size, completed, owned });
     if (d.pick) socket.emit("pick", +d.pick);
     if (d.action) socket.emit(d.action);
   }
@@ -178,11 +182,18 @@ export function online(
     match.step(frame.map(decode));
     if (match.ticks % 3 === 0) refresh();
   });
-  socket.on("result", ({ winner, damage, kos }: Result) => {
+  socket.on("result", ({ winner, damage, kos, receipt, tier }: Result) => {
+    if (!match) return;
+    const prize = progress.onlineReward(
+      receipt,
+      winner === seat % 2,
+      tier,
+      damage[seat],
+    );
     match = undefined;
     arena.paused = true;
     wrap(
-      `<h1>${winner === seat % 2 ? "Victoire" : "Défaite"}</h1><h2>Équipe ${side(winner)} victorieuse</h2><p>${damage[seat]} dégâts · ${kos[seat]} K.O.</p><button data-action="again">Retour au salon</button>`,
+      `<h1>${winner === seat % 2 ? "Victoire" : "Défaite"}</h1><h2>Équipe ${side(winner)} victorieuse</h2><p>${damage[seat]} dégâts · ${kos[seat]} K.O.</p><b>${prize}</b><button data-action="again">Retour au salon</button>`,
     );
   });
   let last = -1,

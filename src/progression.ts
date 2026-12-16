@@ -1,3 +1,12 @@
+import {
+  freshLoot,
+  legacyLoot,
+  validLoot,
+  tiers,
+  recruits,
+  daily,
+  rollTier,
+} from "./loot.ts";
 import { levels } from "./levels.ts";
 import type { Story } from "./story.ts";
 import {
@@ -166,12 +175,28 @@ function valid(p: Profile, id: string) {
 }
 export class Progress {
   completed: string[] = [];
+  loot = freshLoot();
+  prize = "";
+  onlineReward(receipt: string, won: boolean, tier: number, damage: number) {
+    const v = this.loot;
+    if (!receipt || v.receipts.includes(receipt) || !tiers[tier]) return "";
+    v.receipts.push(receipt);
+    if (v.receipts.length > 64) v.receipts.shift();
+    if (won) v.chests[tier]++;
+    else v.coins += 15;
+    daily(v, 1, damage);
+    this.save();
+    return won ? "+1 coffre " + tiers[tier].name : "+15 pièces";
+  }
+
   canStart(i: number) {
     return (
       !!levels[i] && (i === 0 || this.completed.includes(levels[i - 1].id))
     );
   }
   unlocked(hero: string) {
+    const i = recruits.findIndex((h) => h.id === hero);
+    if (i >= 0) return this.loot.owned[i];
     return !levels.some(
       (l) => l.unlock === hero && !this.completed.includes(l.id),
     );
@@ -189,6 +214,13 @@ export class Progress {
     const p = this.profiles[m.party[0].hero.id],
       amount = Math.min(4900 - p.xp, 100 + m.chestXP);
     p.xp += amount;
+    daily(this.loot, 0, m.damage[0], 1);
+    this.prize = "";
+    if (m.boss) {
+      const tier = rollTier(true);
+      this.loot.chests[tier]++;
+      this.prize = "+1 coffre " + tiers[tier].name;
+    }
     this.save();
     return amount;
   }
@@ -197,6 +229,7 @@ export class Progress {
   private paid = new WeakSet<Match>();
   constructor(private storage?: Pick<Storage, "getItem" | "setItem">) {
     let saved: Record<string, Profile> = {};
+    let legacy = true;
     try {
       const raw =
         storage?.getItem(storageKey) ?? storage?.getItem("rift.progress.v1");
@@ -204,6 +237,11 @@ export class Progress {
         const data = JSON.parse(raw);
         if (data?.version === 2) {
           saved = data.profiles ?? {};
+          if (data.loot !== undefined) {
+            legacy = false;
+            if (validLoot(data.loot)) this.loot = data.loot;
+            else this.error = true;
+          }
           for (const l of levels) {
             if (
               !Array.isArray(data.completed) ||
@@ -233,25 +271,31 @@ export class Progress {
       const profile = { ...{ basicRank: 0 }, ...saved[h.id] };
       this.profiles[h.id] = valid(profile, h.id) ? profile : fresh();
     }
+    if (legacy) this.loot = legacyLoot(this.profiles);
   }
   snapshot() {
     return JSON.stringify({
       version: 2,
       profiles: this.profiles,
       completed: this.completed,
+      loot: this.loot,
     });
   }
   static parseSnapshot(raw: string) {
     const data = JSON.parse(raw);
     if (
       data?.version !== 2 ||
+      (data.loot !== undefined && !validLoot(data.loot)) ||
       !Array.isArray(data.completed) ||
       data.completed.length > levels.length ||
       data.completed.some((id: unknown, i: number) => id !== levels[i].id) ||
       !heroes.every((h) => valid(data.profiles?.[h.id], h.id))
     )
       throw Error("Invalid save");
-    return data as Pick<Progress, "profiles" | "completed">;
+    return { ...data, loot: data.loot ?? legacyLoot(data.profiles) } as Pick<
+      Progress,
+      "profiles" | "completed" | "loot"
+    >;
   }
   previous() {
     try {
@@ -267,6 +311,7 @@ export class Progress {
     this.storage.setItem(storageKey, raw);
     this.profiles = data.profiles;
     this.completed = data.completed;
+    this.loot = data.loot;
     this.error = false;
   }
   save() {
@@ -291,6 +336,15 @@ export class Progress {
   reward(m: Match, cpu: boolean) {
     if (!m.winner || m.training || this.paid.has(m)) return [];
     this.paid.add(m);
+    daily(this.loot, 1, m.damage[0] + (cpu ? 0 : m.damage[1]));
+    this.prize = "";
+    if (!cpu) {
+      const tier = rollTier();
+      this.loot.chests[tier]++;
+      this.loot.coins += 15;
+      this.prize =
+        "Inventaire partagé · +1 coffre " + tiers[tier].name + " · +15 pièces";
+    }
     const rows = m.players.slice(0, cpu ? 1 : 2).map((f) => {
       const id = f.hero.id,
         p = this.profiles[id],

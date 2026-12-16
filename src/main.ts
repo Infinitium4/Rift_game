@@ -1,3 +1,4 @@
+import { vault } from "./vault.ts";
 import { backups } from "./backups.ts";
 import { online } from "./online.ts";
 import { Story } from "./story.ts";
@@ -48,7 +49,7 @@ function menu() {
   arena.script = undefined;
   arena.match = undefined;
   game.hidden = true;
-  ui.innerHTML = `<div class="center"><img class="logo" src="/logo.svg" alt="RIFT">${button("play", "Jouer", true)}${button("online", "En ligne · 1v1 / 2v2")}${button("story", "Mode Histoire")}<button class="mode" id="mode"><span>❮</span>${mode()}<span>❯</span></button></div><footer>${button("help", "Commandes")}${button("roster", "Combattants")}${button("backups", "Sauvegarde")}</footer>${warning()}`;
+  ui.innerHTML = `<div class="center"><img class="logo" src="/logo.svg" alt="RIFT">${button("play", "Jouer", true)}${button("online", "En ligne · 1v1 / 2v2")}${button("story", "Mode Histoire")}<button class="mode" id="mode"><span>❮</span>${mode()}<span>❯</span></button></div><footer>${button("help", "Commandes")}${button("roster", "Combattants")}${button("vault", "Coffres · " + progress.loot.chests.reduce((a, b) => a + b, 0))}${button("backups", "Sauvegarde")}</footer>${warning()}`;
 }
 function story() {
   screen = "story";
@@ -91,7 +92,7 @@ function manage(i: number) {
       back();
     },
     showDemo,
-    back === select && !cpu ? available() : heroes,
+    back === select && !training ? available() : heroes,
   );
 }
 function showDemo(
@@ -162,9 +163,9 @@ function showDemo(
   play();
 }
 function select() {
-  if (!cpu)
+  if (!training)
     choice = choice.map((h, i) =>
-      progress.unlocked(h.id) ? h : available()[i],
+      (cpu && i) || progress.unlocked(h.id) ? h : available()[i],
     );
   screen = "select";
   game.hidden = true;
@@ -239,7 +240,7 @@ function update(m: Match) {
       return;
     }
     const rows = progress.reward(m, cpu);
-    ui.innerHTML = `<div class="shade victory"><h1>${cpu ? (m.winner.index ? "Défaite" : "Victoire") : "Victoire · Joueur " + (1 + m.winner.index)}</h1><div class="row">${results(rows)}</div><div class="row">${button("menu", "Menu")}${button("fight", "Rejouer", true)}${button("play", "Sélection")}</div></div>`;
+    ui.innerHTML = `<div class="shade victory"><h1>${cpu ? (m.winner.index ? "Défaite" : "Victoire") : "Victoire · Joueur " + (1 + m.winner.index)}</h1><div class="row">${results(rows)}</div>${progress.prize ? "<b>" + progress.prize + "</b>" : ""}<div class="row">${button("menu", "Menu")}${button("fight", "Rejouer", true)}${button("play", "Sélection")}</div></div>`;
     return;
   }
   const seconds = Math.floor(m.ticks / 60);
@@ -320,6 +321,11 @@ const actions: Record<string, () => void> = {
   retry: () => mission(missionIndex),
   help,
   play: select,
+  vault: () => {
+    screen = "vault";
+    game.hidden = true;
+    vault(ui, progress);
+  },
   backups: () => {
     screen = "backups";
     backups(ui, progress);
@@ -327,7 +333,7 @@ const actions: Record<string, () => void> = {
   online: () => {
     screen = "online";
     clear();
-    online(arena, ui, game, menu, progress.completed);
+    online(arena, ui, game, menu, progress);
   },
   roster: () => manage(0),
   manage0: () => manage(0),
@@ -357,7 +363,7 @@ ui.onclick = (e) => {
   tone(500, 880, 0.12);
   if (id.startsWith("swap")) {
     const i = +id.at(-1)!;
-    const list = cpu ? heroes : available();
+    const list = training || (i && cpu) ? heroes : available();
     choice[i] = list[(list.indexOf(choice[i]) + 1) % list.length];
     select();
   } else actions[id]?.();

@@ -1,0 +1,130 @@
+.shade.vault {
+  gap: 1cqw;
+  background: radial-gradient(ellipse at 50% 20%, #193659ee, #060b20fa);
+  font-size: 1.45cqw;
+}
+.vault header,
+.boxes,
+.vaultBottom,
+.vault .task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2cqw;
+  width: 91cqw;
+}
+.vault h2,
+.vault h3 {
+  margin: 0;
+  color: #ffdf88;
+  font-style: italic;
+}
+.vault h2 {
+  font-size: 3cqw;
+}
+.vault small {
+  font-size: 1.16cqw;
+  color: #b5cbe6;
+}
+.boxes button,
+.vault article {
+  flex: 1;
+  background: linear-gradient(150deg, #203958, #0d1934);
+  border: 1px solid #536e94;
+  padding: 1cqw;
+  transform: none;
+}
+.boxes button {
+  color: var(--shine);
+  border-top: 0.25cqw solid;
+  letter-spacing: 0;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--shine) 23%, #101833),
+    #0b142c 76%
+  );
+}
+.boxes strong,
+.boxes span,
+.task small {
+  display: block;
+}
+.boxes strong {
+  font-size: 1.88cqw;
+  font-style: italic;
+}
+.boxes svg {
+  display: block;
+  width: 12cqw;
+  height: 9.6cqw;
+  margin: 0.5cqw auto;
+  filter: drop-shadow(0 0 0.45cqw var(--shine));
+}
+.boxes span {
+  padding: 0.32cqw;
+  background: var(--shine);
+  color: #091330;
+  margin-top: 0.7cqw;
+}
+.vault button:disabled {
+  cursor: default;
+  translate: none;
+  filter: none;
+}
+.vault button:disabled span,
+.task button:disabled {
+  opacity: 0.55;
+}
+.vault output {
+  color: #ffe28d;
+  line-height: 2cqw;
+}
+.vaultBottom {
+  align-items: stretch;
+}
+.vault article {
+  text-align: left;
+  padding: 1.2cqw 1.7cqw;
+}
+.vault .task {
+  width: 100%;
+  margin-top: 0.65cqw;
+  min-height: 3.75cqw;
+}
+.task div:not(.sprite) {
+  flex: 1;
+}
+.task progress {
+  display: block;
+  height: 0.7cqw;
+  width: 100%;
+  accent-color: #54deff;
+}
+.task button {
+  min-width: 9cqw;
+  padding: 0.5cqw;
+  font-size: 1.2cqw;
+}
+.task .sprite {
+  width: 6cqw;
+  height: 6cqw;
+}
+.burst .lid {
+  animation: chestOpen 0.85s;
+  transform-origin: 12px 45px;
+}
+.burst svg {
+  animation: treasure 0.85s;
+}
+@keyframes chestOpen {
+  40%,
+  75% {
+    transform: rotate(-25deg);
+  }
+}
+@keyframes treasure {
+  35% {
+    scale: 1.13;
+    filter: drop-shadow(0 0 2cqw var(--shine)) brightness(1.7);
+  }
+}

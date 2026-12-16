@@ -58,7 +58,7 @@ export function report(m: Story) {
  <div>${m.kos[0]} K.O.　·　${m.damage[0]} dégâts　·　${m.opened.size} coffres</div>
  ${
    m.cleared
-     ? `<b>+${p.xp - before} XP　·　${h.id} niveau ${levelOf(p)}${old < levelOf(p) ? "　·　+" + (levelOf(p) - old) + " pt pouvoir" : ""}</b>
+     ? `<b>+${p.xp - before} XP　·　${h.id} niveau ${levelOf(p)}${old < levelOf(p) ? "　·　+" + (levelOf(p) - old) + " pt pouvoir" : ""}${progress.prize ? "　·　" + progress.prize : ""}</b>
  <p>${first ? (m.map.unlock ? "Karl Marx rejoint ton équipe !" : "La Révolution rouge est disponible !") : "Mission terminée"}${reward && chestXP ? "　·　Bonus coffres inclus" : ""}</p>`
      : ""
  }

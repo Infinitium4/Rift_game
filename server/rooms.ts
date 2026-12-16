@@ -1,3 +1,4 @@
+import { recruits, rollTier } from "../src/loot.ts";
 import { levels } from "../src/levels.ts";
 import { randomBytes } from "node:crypto";
 import { Server, type Socket } from "socket.io";
@@ -47,6 +48,8 @@ export function rooms(http: HttpServer) {
     const m = r.match!;
     send(r, "result", {
       winner: m.winner!.index % 2,
+      receipt: randomBytes(16).toString("hex"),
+      tier: rollTier(),
       damage: m.damage,
       kos: m.kos,
     });
@@ -116,6 +119,10 @@ export function rooms(http: HttpServer) {
       )
         cleared++;
       const locked = new Set(levels.slice(cleared).map((l) => l.unlock));
+      recruits.forEach((h, i) => {
+        if (!Array.isArray(arg.owned) || arg.owned[i] !== true)
+          locked.add(h.id);
+      });
       const allowed = heroes.flatMap((h, id) => (locked.has(h.id) ? [] : [id]));
       player = old ?? {
         allowed,

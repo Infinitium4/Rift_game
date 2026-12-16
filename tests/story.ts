@@ -133,6 +133,9 @@ test("story unlocks and rewards persist, no skipping, no duplicate payouts", () 
   assert.ok(read.canStart(1));
   assert.ok(!read.unlocked("Karl Marx"));
   assert.equal(read.finishStory(boss), 100);
+  assert.equal(read.finishStory(boss), 0);
+  assert.equal(read.loot.chests[2] + read.loot.chests[3], 1);
+  assert.equal(read.loot.counts[2], 1);
   assert.ok(new Progress(disk).unlocked("Karl Marx"));
 });
 test("conduits, single-use chests, traps, blocked exit, checkpoint and game over", () => {

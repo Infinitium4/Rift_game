@@ -7,7 +7,13 @@ export type Lobby = {
   seats: (Seat | null)[];
   you: number;
 };
-export type Result = { winner: number; damage: number[]; kos: number[] };
+export type Result = {
+  receipt: string;
+  tier: number;
+  winner: number;
+  damage: number[];
+  kos: number[];
+};
 
 // Slots 1 and 3 play blue, 2 and 4 play red.
 export class Versus extends Match {
