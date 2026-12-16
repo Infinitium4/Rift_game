@@ -20,7 +20,7 @@ export function chapter(h: Hero) {
  <div class="loadout"><div class="sprite ${h.id}"></div><div><b>Combattant · Niv. ${levelOf(p)}</b><button id="storyHero">‹　${h.id}　›</button></div><button id="storyGear">Équipement · ${p.active[0] + 1}</button><p>${progress.unlocked("Karl Marx") ? "Karl Marx disponible en Histoire" : "Vaincs Karl Marx pour le recruter."}<br>Choisis une mission sur la carte.</p></div>${warning()}</section>`;
 }
 export function storyHUD() {
-  return `<div class="objective"><b></b><div><i></i></div><small></small></div><footer><button id="help">Ⅱ　Échap</button><div>Q D · Marcher　 Z · Saut　 S · Esquive　 C · Descendre　 E · Retour</div></footer><pre id="debug"></pre>`;
+  return `<div class="objective"><b></b><div><i></i></div><small></small></div><footer><button id="help">Ⅱ　Échap</button><div>Q D · Marcher　 Z · Saut　 S · Esquive　 T · Descendre　 R · Retour</div></footer><pre id="debug"></pre>`;
 }
 export function status(ui: HTMLElement, m: Story) {
   const panel = ui.querySelector<HTMLElement>(".objective")!;

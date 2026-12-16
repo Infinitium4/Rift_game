@@ -1,9 +1,9 @@
 import type { Input } from "./sim.ts";
 export const bindings = [
-  "KeyA KeyD KeyW KeyS KeyF KeyG KeyR KeyT KeyY KeyH",
+  "KeyA KeyD KeyW KeyS KeyF KeyG KeyE KeyQ KeyC KeyH",
   "ArrowLeft ArrowRight ArrowUp ArrowDown KeyJ KeyK KeyU KeyI KeyO KeyL",
 ].map((x) => x.split(" "));
-export const labels = ["Q D Z S F G R T Y H", "← → ↑ ↓ J K U I O L"].map((x) =>
+export const labels = ["Q D Z S F G E A C H", "← → ↑ ↓ J K U I O L"].map((x) =>
   x.split(" "),
 );
 const down = new Set<string>(),
@@ -26,13 +26,13 @@ export function read(n: number): Input {
   const input = {
     axis: +down.has(r) - +down.has(l),
     jump: pressed.has(j),
-    drop: pressed.has(n ? "KeyN" : "KeyC"),
-    rescue: pressed.has(n ? "KeyP" : "KeyE"),
+    drop: pressed.has(n ? "KeyN" : "KeyT"),
+    rescue: pressed.has(n ? "KeyP" : "KeyR"),
     dash: pressed.has(d),
     attack: a < 0 ? undefined : a,
   };
-  pressed.delete(n ? "KeyN" : "KeyC");
-  pressed.delete(n ? "KeyP" : "KeyE");
+  pressed.delete(n ? "KeyN" : "KeyT");
+  pressed.delete(n ? "KeyP" : "KeyR");
   bindings[n].forEach((k) => pressed.delete(k));
   return input;
 }

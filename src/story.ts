@@ -76,7 +76,7 @@ export class Story extends Match {
         (s) => Math.abs(p.x - s.x) < 75 && Math.abs(p.y - s.y) < 50,
       )
     )
-      return "C · Entrer dans le conduit";
+      return "T · Entrer dans le conduit";
     if (this.notice) return this.message;
     if (this.boss)
       return ["I · Les tracts", "II · La barricade", "III · La révolution"][

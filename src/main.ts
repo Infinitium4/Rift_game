@@ -193,12 +193,12 @@ function help() {
     screen = paused ? "pause" : "storyControls";
     arena.paused = true;
     const h = arena.match?.players[0].hero ?? prepared(storyHero, 0);
-    ui.innerHTML = `<div class="shade"><h2>${h.id} · Histoire</h2><div class="card">${["Gauche", "Droite", "Saut / Double saut", "Esquive", ...h.moves.map((m) => m.name)].map((s, k) => `<div class="line">${s}<kbd>${labels[0][k]}</kbd></div>`).join("")}</div><p>C · Descendre / Passage secret　 E · Retour aérien　 F3 · Debug</p><div class="row">${button("story", "Carte")}${paused ? button("resume", "Reprendre", true) : ""}</div></div>`;
+    ui.innerHTML = `<div class="shade"><h2>${h.id} · Histoire</h2><div class="card">${["Gauche", "Droite", "Saut / Double saut", "Esquive", ...h.moves.map((m) => m.name)].map((s, k) => `<div class="line">${s}<kbd>${labels[0][k]}</kbd></div>`).join("")}</div><p>T · Descendre / Passage secret　 R · Retour aérien　 F3 · Debug</p><div class="row">${button("story", "Carte")}${paused ? button("resume", "Reprendre", true) : ""}</div></div>`;
     return;
   }
   arena.paused = true;
   screen = paused ? "pause" : "help";
-  ui.innerHTML = `<div class="shade"><h1>${paused ? "Pause" : "Commandes"}</h1><div class="row">${labels.map((keys, i) => `<div class="card"><h2>Joueur ${i + 1}</h2>${["Gauche", "Droite", "Saut / Double saut", "Esquive / Dash en mouvement", ...team()[i].moves.map((m) => m.name)].map((s, k) => `<div class="line">${s}<kbd>${keys[k]}</kbd></div>`).join("")}</div>`).join("")}</div><p>C / N : Descendre　·　E / P : Retour aérien　·　F3 : Debug</p><div class="row">${button("menu", "Menu")}${paused ? button("resume", "Reprendre", true) : ""}</div></div>`;
+  ui.innerHTML = `<div class="shade"><h1>${paused ? "Pause" : "Commandes"}</h1><div class="row">${labels.map((keys, i) => `<div class="card"><h2>Joueur ${i + 1}</h2>${["Gauche", "Droite", "Saut / Double saut", "Esquive / Dash en mouvement", ...team()[i].moves.map((m) => m.name)].map((s, k) => `<div class="line">${s}<kbd>${keys[k]}</kbd></div>`).join("")}</div>`).join("")}</div><p>T / N : Descendre　·　R / P : Retour aérien　·　F3 : Debug</p><div class="row">${button("menu", "Menu")}${paused ? button("resume", "Reprendre", true) : ""}</div></div>`;
 }
 function resume() {
   screen = "fight";
@@ -224,7 +224,7 @@ function resume() {
     "<footer>" +
     button("help", "Ⅱ　Échap") +
     (training ? "Espace · Réinitialiser　|　Ultime et capacités libres" : "") +
-    " <div>C / N · Descendre　 E / P · Retour　 F3 · Debug</div></footer><pre id=debug></pre>";
+    " <div>T / N · Descendre　 R / P · Retour　 F3 · Debug</div></footer><pre id=debug></pre>";
   if (arena.match instanceof Story) {
     ui.querySelector(".timer")?.remove();
     ui.querySelector("footer")?.remove();
