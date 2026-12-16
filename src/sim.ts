@@ -205,7 +205,7 @@ export class Match {
   protected opponents(p: Fighter): Fighter[] {
     return [this.players[1 - p.index]];
   }
-  protected target(p: Fighter) {
+  target(p: Fighter) {
     let best: Fighter | undefined;
     for (const q of this.opponents(p))
       if (!q.dead && (!best || Math.abs(q.x - p.x) < Math.abs(best.x - p.x)))

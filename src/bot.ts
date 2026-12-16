@@ -1,21 +1,21 @@
 import type { Match, Input } from "./sim.ts";
 export const levels = ["Immobile", "Facile", "Normal", "Difficile"];
 export function bot(m: Match, level = 2, index = 1): Input {
-  const p = m.players[index],
-    q = m.players[1 - index];
+  const p = m.players[index];
   if (!level || p.dead) return { axis: 0 };
   const floor = m.stage[0],
     left = floor.x - floor.w / 2,
     right = floor.x + floor.w / 2;
-  const dx = q.x - p.x,
-    dy = q.y - p.y,
+  const q = m.target(p);
+  const inward = Math.sign(floor.x - p.x);
+  const dx = (q?.x ?? floor.x) - p.x,
+    dy = (q?.y ?? floor.y) - p.y,
     d = Math.abs(dx),
     dir = Math.sign(dx),
     mage = p.hero.id === "Blaze";
   const t = m.ticks,
     react = [0, 22, 12, 5][level],
     think = t % react === 0;
-  const inward = Math.sign(floor.x - p.x);
   if (p.x < left || p.x > right || p.y > floor.y + 5) {
     const falling = p.vy >= 0 && p.y > floor.y - 108;
     return {
@@ -25,7 +25,7 @@ export function bot(m: Match, level = 2, index = 1): Input {
       attack: falling && !p.jumps && !p.rescueReady && !p.cd[3] ? 3 : undefined,
     };
   }
-  if (q.dead) return { axis: inward * (Math.abs(p.x - floor.x) > 110 ? 1 : 0) };
+  if (!q) return { axis: inward * (Math.abs(p.x - floor.x) > 110 ? 1 : 0) };
   const close = Math.abs(dy) < 76;
   const danger = p.x < left + 80 || p.x > right - 80;
   let axis = d > (mage && close ? 290 : 62) || dir * p.dir < 0 ? dir : 0;

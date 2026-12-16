@@ -1,3 +1,4 @@
+import { Versus } from "./versus.ts";
 import { Inferno } from "./inferno.ts";
 import { Story } from "./story.ts";
 import { StoryView, automaton } from "./storyView.ts";
@@ -434,7 +435,9 @@ export class Arena extends Phaser.Scene {
           this.remote !== undefined
             ? i === this.remote
               ? "TOI"
-              : "J" + (i + 1)
+              : m instanceof Versus
+                ? m.label(i)
+                : "J" + (i + 1)
             : this.storyView
               ? "J" + (i + 1)
               : i

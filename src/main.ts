@@ -50,7 +50,7 @@ function menu() {
   arena.script = undefined;
   arena.match = undefined;
   game.hidden = true;
-  ui.innerHTML = `${badge()}<div class="center"><img class="logo" src="/logo.svg" alt="RIFT">${button("play", "Jouer", true)}${button("online", "En ligne · 1v1 / 2v2")}${button("story", "Mode Histoire")}<button class="mode" id="mode"><span>❮</span>${mode()}<span>❯</span></button></div><footer>${button("help", "Commandes")}${button("roster", "Combattants")}${button("vault", "Coffres · " + progress.loot.chests.reduce((a, b) => a + b, 0))}${button("backups", "Sauvegarde")}</footer>${warning()}`;
+  ui.innerHTML = `${badge()}<div class="center"><img class="logo" src="/logo.svg" alt="RIFT">${button("play", "Jouer", true)}${button("online", "En ligne · 1v1 / 2v2 / 2vBots")}${button("story", "Mode Histoire")}<button class="mode" id="mode"><span>❮</span>${mode()}<span>❯</span></button></div><footer>${button("help", "Commandes")}${button("roster", "Combattants")}${button("vault", "Coffres · " + progress.loot.chests.reduce((a, b) => a + b, 0))}${button("backups", "Sauvegarde")}</footer>${warning()}`;
   refreshBadge();
 }
 function story() {

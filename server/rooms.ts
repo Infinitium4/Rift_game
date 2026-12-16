@@ -5,7 +5,8 @@ import { Server, type Socket } from "socket.io";
 import type { Server as HttpServer } from "node:http";
 import { heroes } from "../src/powers.ts";
 import { STEP_MS } from "../src/sim.ts";
-import { decode, Versus, type Seat } from "../src/versus.ts";
+import { bot } from "../src/bot.ts";
+import { encode, decode, Versus, type Seat } from "../src/versus.ts";
 type Player = Seat & {
   allowed: number[];
   token: string;
@@ -31,9 +32,13 @@ export function rooms(http: HttpServer) {
   function send(r: Room, event: string, data?: unknown) {
     for (const p of r.seats) p?.socket?.emit(event, data);
   }
+  function resetReady(r: Room) {
+    for (const p of r.seats) if (p && !p.bot) p.ready = false;
+  }
   function lobby(r: Room) {
     const seats = r.seats.map(
-      (p) => p && { hero: p.hero, ready: p.ready, online: p.online },
+      (p) =>
+        p && { bot: p.bot, hero: p.hero, ready: p.ready, online: p.online },
     );
     r.seats.forEach((p, you) =>
       p?.socket?.emit("lobby", {
@@ -55,7 +60,7 @@ export function rooms(http: HttpServer) {
     });
     r.match = undefined;
     r.history = [];
-    for (const p of r.seats) if (p) p.ready = false;
+    resetReady(r);
   }
   function remove(r: Room, p: Player) {
     const abandoned = !!r.match;
@@ -64,8 +69,8 @@ export function rooms(http: HttpServer) {
       r.history = [];
     }
     r.seats[r.seats.indexOf(p)] = null;
-    for (const q of r.seats) if (q) q.ready = false;
-    if (r.seats.every((q) => !q)) all.delete(r.code);
+    resetReady(r);
+    if (r.seats.every((q) => !q || q.bot)) all.delete(r.code);
     else lobby(r);
     if (abandoned)
       send(r, "notice", "Un joueur a quitté le combat. Retour au salon.");
@@ -90,17 +95,37 @@ export function rooms(http: HttpServer) {
     s.on("enter", (arg) => {
       if (room || !arg || typeof arg !== "object") return;
       let r: Room | undefined;
-      if (arg.size === 2 || arg.size === 4) {
+      if (arg.size === 2 || arg.size === 4 || arg.size === "bots") {
         if (all.size >= 200) return error("Serveur complet");
         let code: string;
         do {
           code = randomBytes(3).toString("hex").toUpperCase();
         } while (all.has(code));
-        r = { code, seats: Array(arg.size).fill(null), history: [], next: 0 };
+        const coop = arg.size === "bots";
+        r = {
+          code,
+          seats: Array(coop ? 4 : arg.size).fill(null),
+          history: [],
+          next: 0,
+        };
+        if (coop) {
+          const level = [1, 2, 3].includes(arg.level) ? arg.level : 2;
+          for (const i of [1, 3])
+            r.seats[i] = {
+              bot: level,
+              hero: i === 1 ? 0 : 1,
+              ready: true,
+              online: true,
+              input: 1,
+              last: 0,
+              allowed: [],
+              token: "",
+            };
+        }
         all.set(code, r);
       } else r = all.get(arg.code);
       if (!r) return error("Salon introuvable");
-      const old = r.seats.find((p) => p && p.token === arg.token);
+      const old = r.seats.find((p) => p && !p.bot && p.token === arg.token);
       if (arg.token && !old) return error("Session expirée");
       if (old?.online) {
         s.emit("retry");
@@ -126,7 +151,7 @@ export function rooms(http: HttpServer) {
       const allowed = heroes.flatMap((h, id) => (locked.has(h.id) ? [] : [id]));
       player = old ?? {
         allowed,
-        hero: allowed[i % allowed.length],
+        hero: allowed[(r.seats[1]?.bot ? i / 2 : i) % allowed.length],
         token: randomBytes(18).toString("hex"),
         ready: false,
         input: 1,
@@ -143,6 +168,7 @@ export function rooms(http: HttpServer) {
           you: i,
           allowed: player.allowed,
           seats: r.seats.map((p) => ({
+            bot: p!.bot,
             hero: p!.hero,
             ready: true,
             online: p!.online,
@@ -175,7 +201,8 @@ export function rooms(http: HttpServer) {
       lobby(room);
     });
     s.on("switchTeam", () => {
-      if (!room || room.match || !player || player.ready) return;
+      if (!room || room.match || !player || player.ready || room.seats[1]?.bot)
+        return;
       const i = room.seats.indexOf(player),
         j = room.seats.findIndex((p, k) => !p && k % 2 !== i % 2);
       if (j < 0) return;
@@ -250,7 +277,8 @@ export function rooms(http: HttpServer) {
       }
       if (now - r.next > 250) r.next = now;
       while (now >= r.next && r.match) {
-        const frame = r.seats.map((p) => {
+        const frame = r.seats.map((p, i) => {
+          if (p?.bot) return m.freeze ? 1 : encode(bot(m, p.bot, i));
           if (now - p!.last > 300) p!.input = 1;
           const n = p!.input;
           if (!m.freeze) p!.input &= 3;
@@ -264,7 +292,7 @@ export function rooms(http: HttpServer) {
         else if (r.history.length >= 60 * 60 * 15) {
           r.match = undefined;
           r.history = [];
-          for (const p of r.seats) p!.ready = false;
+          resetReady(r);
           lobby(r);
           send(r, "notice", "Temps écoulé · Match nul");
         }

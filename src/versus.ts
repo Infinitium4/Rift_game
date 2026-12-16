@@ -1,6 +1,11 @@
 import { Fighter, Match, type Input } from "./sim.ts";
 import { heroes } from "./powers.ts";
-export type Seat = { hero: number; ready: boolean; online: boolean };
+export type Seat = {
+  bot?: number;
+  hero: number;
+  ready: boolean;
+  online: boolean;
+};
 export type Lobby = {
   allowed: number[];
   code: string;
@@ -17,7 +22,10 @@ export type Result = {
 
 // Slots 1 and 3 play blue, 2 and 4 play red.
 export class Versus extends Match {
-  constructor(ids: number[]) {
+  constructor(
+    ids: number[],
+    readonly coop = false,
+  ) {
     if (ids.length !== 2 && ids.length !== 4) throw Error("Invalid roster");
     super(heroes[ids[0]], heroes[ids[1]]);
     this.players = ids.map((id, i) => {
@@ -33,6 +41,11 @@ export class Versus extends Match {
       this.dodges,
     ])
       while (counts.length < ids.length) counts.push(0);
+  }
+  label(i: number) {
+    return this.coop
+      ? (i % 2 ? "Bot " : "J") + (1 + Math.floor(i / 2))
+      : "J" + (i + 1);
   }
   private spawn(p: Fighter) {
     p.dir = p.index % 2 ? -1 : 1;

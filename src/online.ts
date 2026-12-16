@@ -1,6 +1,7 @@
 import type { Progress } from "./progression.ts";
 import { io } from "socket.io-client";
 import type { Arena } from "./render.ts";
+import { levels } from "./bot.ts";
 import { heroes } from "./powers.ts";
 import { clear, labels, read } from "./input.ts";
 import { decode, encode, Versus, type Lobby, type Result } from "./versus.ts";
@@ -33,9 +34,11 @@ export function online(
   const wrap = (content: string) => {
     ui.innerHTML = `<section class="shade net">${content}<output></output><button data-leave>‹ Retour au menu</button></section>`;
   };
+  let coop = 0,
+    level = 2;
   const home = () => {
     wrap(
-      `<h1>En ligne</h1><h2>Créer un salon privé</h2><div class="row"><button data-size="2">1 contre 1</button><button data-size="4">2 contre 2</button></div><form><input placeholder="Code du salon" aria-label="Code du salon" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>Rejoindre</button></form><p>Sky Ruins · 3 vies · Statistiques de base · Coffre en cas de victoire · 15 min max</p>`,
+      `<h1>En ligne</h1><h2>Créer un salon privé</h2><div class="row"><button data-size="2">1 contre 1</button><button data-size="4">2 contre 2</button></div><div class="row"><button class="gold" data-size="bots">2 contre 2 bots</button><button data-level>‹ IA · ${levels[level]} ›</button></div><form><input placeholder="Code du salon" aria-label="Code du salon" maxlength="6" required pattern="[a-fA-F0-9]{6}"><button>Rejoindre</button></form><p>Sky Ruins · 3 vies · Statistiques de base · Coffre en cas de victoire · 15 min max</p>`,
     );
     ui.querySelector("form")!.onsubmit = (e) => {
       e.preventDefault();
@@ -78,33 +81,49 @@ export function online(
       return;
     }
     if (!socket.connected) return;
-    if (d.size) socket.emit("enter", { size: +d.size, completed, owned });
+    if (d.level !== undefined) {
+      level = (level % 3) + 1;
+      button.textContent = "‹ IA · " + levels[level] + " ›";
+      return;
+    }
+    if (d.size)
+      socket.emit("enter", {
+        size: d.size === "bots" ? "bots" : +d.size,
+        level,
+        completed,
+        owned,
+      });
     if (d.pick) socket.emit("pick", +d.pick);
     if (d.action) socket.emit(d.action);
   }
   function lobby({ code, seats, you, allowed }: Lobby) {
     seat = you;
+    coop = seats[1]?.bot ?? 0;
     match = undefined;
     game.hidden = true;
     arena.match = undefined;
     arena.remote = undefined;
     const me = seats[you]!;
     const team = (i: number) =>
-      `<section class="squad t${i}"><strong>Équipe ${side(i)}</strong>${seats.map((p, j) => (j % 2 !== i ? "" : `<div>J${j + 1}${j === you ? " · Toi" : ""}　${p ? heroes[p.hero].id : "Place libre"} <b>${!p ? "" : !p.online ? "Absent" : p.ready ? "✓ Prêt" : "…"}</b></div>`)).join("")}</section>`;
+      `<section class="squad t${i}"><strong>${coop ? (i ? "Bots · " + levels[coop] : "Votre équipe") : "Équipe " + side(i)}</strong>${seats.map((p, j) => (j % 2 !== i ? "" : `<div>${coop ? (i ? "Bot " : "J") + (1 + Math.floor(j / 2)) : "J" + (j + 1)}${j === you ? " · Toi" : ""}　${p ? heroes[p.hero].id : "Place libre"} <b>${!p ? "" : !p.online ? "Absent" : p.ready ? "✓ Prêt" : "…"}</b></div>`)).join("")}</section>`;
     wrap(
-      `<h2>${seats.length / 2}v${seats.length / 2}　·　Code à partager　<mark>${code}</mark></h2><div class="row">${team(0)}${team(1)}</div><div class="lineup">${allowed
+      `<h2>${coop ? "2 contre 2 bots" : seats.length / 2 + "v" + seats.length / 2}　·　Code à partager　<mark>${code}</mark></h2><div class="row">${team(0)}${team(1)}</div><div class="lineup">${allowed
         .map((i) => {
           const h = heroes[i];
           return `<button data-pick="${i}" class="${me.hero === i ? "picked" : ""}" ${me.ready ? "disabled" : ""}><div class="sprite ${h.id}"></div>${h.id}</button>`;
         })
         .join(
           "",
-        )}</div><div class="row">${seats.length === 4 ? '<button data-action="switchTeam" ' + (me.ready || !seats.some((v, i) => !v && i % 2 !== you % 2) ? "disabled" : "") + ">Changer de camp</button>" : ""}<button class="gold" data-action="ready">${me.ready ? "Annuler" : "Prêt"}</button></div>`,
+        )}</div><div class="row">${seats.length === 4 && !coop ? '<button data-action="switchTeam" ' + (me.ready || !seats.some((v, i) => !v && i % 2 !== you % 2) ? "disabled" : "") + ">Changer de camp</button>" : ""}<button class="gold" data-action="ready">${me.ready ? "Annuler" : "Prêt"}</button></div>`,
     );
-    notice("Le combat démarre quand tous les joueurs sont prêts.");
+    notice(
+      coop
+        ? "Partage le code avec ton coéquipier. Le combat démarre quand vous êtes prêts."
+        : "Le combat démarre quand tous les joueurs sont prêts.",
+    );
   }
   function hud(m: Versus) {
-    ui.innerHTML = `<div class="netHud">${m.players.map((p, i) => `<div class="t${i % 2}" style="grid-column:${1 + (i % 2)};grid-row:${1 + Math.floor(i / 2)}">J${i + 1} ${i === seat ? "· TOI" : ""}　${p.hero.id}<b></b><progress max="${p.hero.hp}"></progress></div>`).join("")}</div><div class="netKeys">${m.players[seat].hero.moves.map((a, i) => `<span><kbd>${labels[0][i + 4]}</kbd> ${a.name} <b></b></span>`).join("")}</div><output class="sync">Prépare-toi !</output><button class="quitNet" data-leave>Quitter</button>`;
+    ui.innerHTML = `<div class="netHud">${m.players.map((p, i) => `<div class="t${i % 2}" style="grid-column:${1 + (i % 2)};grid-row:${1 + Math.floor(i / 2)}">${m.label(i)} ${i === seat ? "· TOI" : ""}　${p.hero.id}<b></b><progress max="${p.hero.hp}"></progress></div>`).join("")}</div><div class="netKeys">${m.players[seat].hero.moves.map((a, i) => `<span><kbd>${labels[0][i + 4]}</kbd> ${a.name} <b></b></span>`).join("")}</div><output class="sync">Prépare-toi !</output><button class="quitNet" data-leave>Quitter</button>`;
     const bars = ui.querySelectorAll("progress"),
       info = ui.querySelectorAll(".netHud b"),
       keys = ui.querySelectorAll(".netKeys b");
@@ -113,7 +132,7 @@ export function online(
       m.players.forEach((p, i) => {
         bars[i].value = p.lives ? p.hp : 0;
         info[i].textContent = p.lives
-          ? p.hp + " PV　" + "◆".repeat(p.lives)
+          ? p.hp + " PV　" + p.lives + (p.lives === 1 ? " vie" : " vies")
           : "K.O.";
       });
       local.cd.forEach(
@@ -160,7 +179,7 @@ export function online(
     "begin",
     ({ ids, history }: { ids: number[]; history: number[][] }) => {
       clear();
-      const m = (match = new Versus(ids));
+      const m = (match = new Versus(ids, !!coop));
       for (const frame of history) m.step(frame.map(decode));
       arena.startMatch(m, false);
       arena.remote = seat;
