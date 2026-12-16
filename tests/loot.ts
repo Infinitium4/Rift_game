@@ -33,7 +33,7 @@ test("Online receipts, inventory and daily claims survive reload", () => {
   copy.restore(q.snapshot());
   assert.deepEqual(copy.loot, v);
 });
-test("Chests, coins, duplicate fragments, full recruit and XP cap", () => {
+test("Chests, coins, duplicate fragments, full recruit and XP beyond level 50", () => {
   const p = new Progress(),
     v = p.loot;
   assert.ok(!p.unlocked("Nikola Tesla") && !p.unlocked("Albert Einstein"));
@@ -43,7 +43,7 @@ test("Chests, coins, duplicate fragments, full recruit and XP cap", () => {
   const open = (i: number) => openChest(v, i, eligible, () => 0);
   assert.ok(open(0));
   assert.equal(open(0), "");
-  assert.equal(p.profiles.Kael.xp, 4900);
+  assert.equal(p.profiles.Kael.xp, 4930);
   assert.equal(v.coins, 20);
   v.shards[0] = 49;
   open(1);
@@ -52,7 +52,7 @@ test("Chests, coins, duplicate fragments, full recruit and XP cap", () => {
   open(1);
   assert.equal(v.coins, 190);
   open(2);
-  assert.equal(v.coins, 550);
+  assert.equal(v.coins, 430);
   open(3);
   assert.ok(p.unlocked("Albert Einstein"));
   assert.equal(recruit(v, 1), "");

@@ -45,6 +45,7 @@ export type Move = {
     | "dragon"
     | "solar"
     | "phoenix";
+  nextHit?: number;
   pose?: number;
   buff?: number;
   damage: number;

@@ -275,10 +275,11 @@
   }
 }
 .arsenal article:has([data-power="-1"]) .ability {
-  height: 3.26cqw;
+  height: 2.92cqw;
+  font-size: 1.28cqw;
 }
 .arsenal article:has([data-power="9"]) .ability {
-  height: 2.92cqw;
+  height: 2.62cqw;
 }
 .arsenal [data-ultimate] {
   margin-top: 0.7cqw;

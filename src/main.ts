@@ -103,7 +103,7 @@ function showDemo(
   close: () => void,
 ) {
   screen = "demo";
-  const slot = move.pose === 0 ? 0 : move.pose === 5 ? 5 : 2;
+  const slot = move.pose === 0 || move.pose===1 ? move.pose : move.pose === 5 ? 5 : 2;
   const play = () => {
     const actor = { ...hero, moves: hero.moves.slice() };
     actor.moves[slot] = move;

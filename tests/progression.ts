@@ -48,7 +48,6 @@ for (const h of heroes) {
         assert.ok(next.cool < old.cool && next.damage >= old.damage);
         assert.equal(points(p), 49 - 5 * i - j);
       }
-      assert.ok(!upgrade(p, i));
     }
     assert.ok(!equip(p, 0, 0, 8));
     assert.equal(build(h, p, 0).moves[5].damage, ranked(h.id, 8, 5).damage);
@@ -157,7 +156,7 @@ test("separate local builds, snapshot and save round trip", () => {
   store.save();
   assert.deepEqual(new Progress(disk).profiles.Kael, fresh());
 });
-test("rewards once per duel, no bot or training XP, unlock, cap", () => {
+test("rewards once per duel, no bot or training XP, unlock, XP carry", () => {
   const store = new Progress(),
     p = store.profiles.Kael;
   const m = new Match(kael, blaze);
@@ -178,7 +177,7 @@ test("rewards once per duel, no bot or training XP, unlock, cap", () => {
   p.xp = 4898;
   const cpu = new Match(kael, blaze);
   cpu.winner = cpu.players[1];
-  assert.equal(store.reward(cpu, true)[0].xp, 2);
+  assert.equal(store.reward(cpu, true)[0].xp, 45);
   assert.equal(levelOf(p), 50);
   assert.equal(store.profiles.Blaze.xp, 45);
 });
@@ -202,9 +201,9 @@ for (const hero of heroes)
     assert.equal(points(p), 0);
     assert.ok(!upgrade(p, "basic"));
     p.xp = 600;
-    for (let i = 2; i <= 5; i++) assert.ok(upgrade(p, "basic"));
+    for (let i = 2; i <= 6; i++) assert.ok(upgrade(p, "basic"));
     assert.ok(!upgrade(p, "basic"));
-    assert.equal(points(p), 1);
+    assert.equal(points(p), 0);
     const actor = build(hero, p, 1);
     const m = new Match(actor, kael);
     const [a, b] = m.players;
@@ -212,10 +211,10 @@ for (const hero of heroes)
     b.x = a.x + 65;
     m.step([{ axis: 0, attack: 0 }, idle]);
     advance(m, 25);
-    assert.equal(m.damage[0], hero.moves[0].damage + 5);
+    assert.equal(m.damage[0], hero.moves[0].damage + 6);
     assert.equal(actor.moves[1].damage, hero.moves[1].damage);
     store.save();
-    assert.equal(new Progress(disk).profiles[hero.id].basicRank, 5);
+    assert.equal(new Progress(disk).profiles[hero.id].basicRank, 6);
   });
 test("Backup transfer, validation and undo", () => {
   const data = new Map<string, string>();
@@ -242,4 +241,49 @@ test("Backup transfer, validation and undo", () => {
   assert.equal(p.snapshot(), other.snapshot());
   p.restore(p.previous()!);
   assert.equal(new Progress(disk).snapshot(), before);
+});
+test("Beyond level 50 · all ranks persist, non-damage bonuses remain bounded", () => {
+  const save = new Progress();
+  for (const h of heroes) {
+    const p = save.profiles[h.id];
+    p.xp = 110000;
+    for (const slot of ["basic", "heavy", ...p.ranks.keys()] as const)
+      for (let n = 0; n < 100; n++) assert.ok(upgrade(p, slot));
+    assert.equal(points(p), 0);
+    assert.ok(!upgrade(p, "heavy"));
+    assert.equal(build(h, p, 0).moves[1].damage, h.moves[1].damage + 100);
+    for (const [i, m] of catalog[h.id].moves.entries()) {
+      const boosted = ranked(h.id, i, 100);
+      assert.equal(boosted.damage || boosted.nextHit, m.damage + 100);
+      assert.equal(boosted.cool, ranked(h.id, i, 5).cool);
+      assert.ok(boosted.cool > 0);
+    }
+  }
+  assert.deepEqual(
+    Progress.parseSnapshot(save.snapshot()).profiles,
+    save.profiles,
+  );
+  const old = JSON.parse(save.snapshot());
+  delete old.profiles.Kael.heavyRank;
+  assert.equal(
+    Progress.parseSnapshot(JSON.stringify(old)).profiles.Kael.heavyRank,
+    0,
+  );
+});
+test("Utility rank adds damage to one successful hit", () => {
+  const p = fresh();
+  p.xp = 700;
+  for (let n = 0; n < 7; n++) assert.ok(upgrade(p, 2));
+  const hero = build(heroes[4], p, 0);
+  const m = new Match(hero, kael);
+  const [a, b] = m.players;
+  a.y = b.y = 541;
+  b.x = a.x + 55;
+  m.step([{ axis: 0, attack: 4 }, idle]);
+  advance(m, 45);
+  assert.equal(a.nextHit, 7);
+  m.step([{ axis: 0, attack: 0 }, idle]);
+  advance(m, 12);
+  assert.equal(m.damage[0], hero.moves[0].damage + 7);
+  assert.equal(a.nextHit, 0);
 });

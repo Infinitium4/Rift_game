@@ -151,11 +151,11 @@ export function openChest(
   v.coins += coins;
   const rewards: Reward[] = [{ label: "+" + coins + " pièces" }];
   if (tier.xp) {
-    const candidates = eligible.filter((h) => h.profile.xp < 4900);
+    const candidates = eligible.filter((h) => h.profile.xp < Number.MAX_SAFE_INTEGER);
     if (candidates.length) {
       const { id, profile } =
         candidates[Math.floor(random() * candidates.length)];
-      const gain = Math.min(4900 - profile.xp, tier.xp);
+      const gain = Math.min(Number.MAX_SAFE_INTEGER - profile.xp, tier.xp);
       profile.xp += gain;
       rewards.push({ label: "+" + gain + " XP", hero: id });
     } else {

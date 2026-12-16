@@ -35,6 +35,7 @@ export class Fighter {
   burnOwner?: Fighter;
   lastMove?: Move;
   lastTick = -100;
+  nextHit = 0;
   confused = 0;
   empire = 0;
   guards = new Map<
@@ -683,6 +684,7 @@ export class Match {
     if (t === 0 && k === "haste") p.haste = m.buff!;
     if (k === "midnight" || k === "rewind" || k === "warp") {
       if (t === 0) {
+        p.nextHit = Math.max(p.nextHit, m.nextHit ?? 0);
         if (k === "midnight") {
           p.pause = { x: p.x, y: p.y - 40, r: m.range, left: m.buff! };
           for (const q of this.opponents(p))
@@ -913,7 +915,10 @@ export class Match {
           base *
             (p.empire && m.kind !== "empire" ? 1.25 : 1) *
             (p.phoenix && m.kind !== "phoenix" ? 1.15 : 1),
-        ) + Math.min(6, bonus);
+        ) +
+        Math.min(6, bonus) +
+        p.nextHit;
+    if (!fragment) p.nextHit = 0;
     const dmg = this.wound(
       p,
       q,

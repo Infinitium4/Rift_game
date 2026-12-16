@@ -29,6 +29,7 @@ import type { Match } from "./sim.ts";
 export const storageKey = "rift.progress.v2";
 export const fresh = () => ({
   basicRank: 0,
+  heavyRank: 0,
   xp: 0,
   wins: 0,
   games: 0,
@@ -48,15 +49,19 @@ export const fresh = () => ({
 export type Profile = ReturnType<typeof fresh>;
 export const levelOf = (p: Profile) => 1 + Math.floor(p.xp / 100);
 export const points = (p: Profile) =>
-  levelOf(p) - 1 - p.basicRank - p.ranks.reduce((a, b) => a + b, 0);
-export function basicAttack(h: Hero, rank: number) {
-  const base = h.moves[0];
+  levelOf(p) -
+  1 -
+  p.basicRank -
+  p.heavyRank -
+  p.ranks.reduce((a, b) => a + b, 0);
+export function basicAttack(h: Hero, rank: number, slot = 0) {
+  const base = h.moves[slot];
   return rank ? { ...base, damage: base.damage + rank } : base;
 }
-export function upgrade(p: Profile, i: number | "basic") {
-  if (i === "basic") {
-    if (points(p) < 1 || p.basicRank >= 5) return false;
-    p.basicRank++;
+export function upgrade(p: Profile, i: number | "basic" | "heavy") {
+  if (i === "basic" || i === "heavy") {
+    if (points(p) < 1) return false;
+    p[i === "basic" ? "basicRank" : "heavyRank"]++;
     return true;
   }
   if (
@@ -64,8 +69,7 @@ export function upgrade(p: Profile, i: number | "basic") {
     i < 0 ||
     i >= p.ranks.length ||
     points(p) < 1 ||
-    !(levelOf(p) >= unlocks[i]) ||
-    p.ranks[i] >= 5
+    levelOf(p) < unlocks[i]
   )
     return false;
   p.ranks[i]++;
@@ -122,7 +126,7 @@ export function build(hero: Hero, p: Profile, player: number): Hero {
       speed: hero.speed * (b.passive === 0 ? 1.05 : 1),
       moves: [
         basicAttack(hero, p.basicRank),
-        hero.moves[1],
+        basicAttack(hero, p.heavyRank, 1),
         ...[...b.skills, b.ultimate].map((i) =>
           ranked(hero.id, i, p.ranks[rankSlot(i)]),
         ),
@@ -136,15 +140,14 @@ const bounded = (n: number, max = Number.MAX_SAFE_INTEGER) =>
 function valid(p: Profile, id: string) {
   return (
     p &&
-    bounded(p.xp, 4900) &&
-    bounded(p.basicRank, 5) &&
+    bounded(p.xp) &&
+    bounded(p.basicRank) &&
+    bounded(p.heavyRank) &&
     [p.games, p.damage, p.kos].every((n) => bounded(n)) &&
     bounded(p.wins, p.games) &&
     Array.isArray(p.ranks) &&
     p.ranks.length === 9 &&
-    p.ranks.every(
-      (r, i) => bounded(r, 5) && (!r || unlocks[i] <= levelOf(p)),
-    ) &&
+    p.ranks.every((r, i) => bounded(r) && (!r || unlocks[i] <= levelOf(p))) &&
     points(p) >= 0 &&
     Array.isArray(p.builds) &&
     p.builds.length === 3 &&
@@ -212,7 +215,7 @@ export class Progress {
     this.paid.add(m);
     if (!this.completed.includes(m.map.id)) this.completed.push(m.map.id);
     const p = this.profiles[m.party[0].hero.id],
-      amount = Math.min(4900 - p.xp, 100 + m.chestXP);
+      amount = Math.min(Number.MAX_SAFE_INTEGER - p.xp, 100 + m.chestXP);
     p.xp += amount;
     daily(this.loot, 0, m.damage[0], 1);
     this.prize = "";
@@ -370,7 +373,10 @@ export class Progress {
         p.mastery[i] = Math.min(goal, p.mastery[i] + gains[i]);
         if (p.mastery[i] === goal) titles.push(title);
       });
-      p.xp = Math.min(4900, before + (won ? 100 : 45) + titles.length * 50);
+      p.xp = Math.min(
+        Number.MAX_SAFE_INTEGER,
+        before + (won ? 100 : 45) + titles.length * 50,
+      );
       const level = levelOf(p);
       return {
         id,
@@ -399,6 +405,10 @@ function migrateRoster(data: {
   loot?: ReturnType<typeof freshLoot>;
 }) {
   if (data?.version !== 2) return;
+  for (const profile of Object.values(data.profiles ?? {})) {
+    if (profile && typeof profile === "object" && !("heavyRank" in profile))
+      Object.assign(profile, { heavyRank: 0 });
+  }
   if (
     data.profiles &&
     typeof data.profiles === "object" &&

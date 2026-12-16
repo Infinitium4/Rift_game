@@ -241,10 +241,11 @@ catalog.Kael.tips.push(
 export const ranks = [0, 0.03, 0.06, 0.09, 0.12, 0.15];
 export function ranked(id: string, index: number, rank: number): Move {
   const m = catalog[id].moves[index],
-    bonus = ranks[rank];
+    bonus = ranks[Math.min(rank, ranks.length - 1)];
   return {
     ...m,
-    damage: Math.round(m.damage * (1 + bonus)),
+    damage: m.damage ? m.damage + rank : 0,
+    ...(!m.damage ? { nextHit: rank } : {}),
     cool: Math.round(m.cool * (1 - bonus)),
     power: +(m.power * (1 + bonus * 0.6)).toFixed(2),
     range: Math.round(m.range * (1 + bonus * 0.5)),
