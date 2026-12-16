@@ -29,6 +29,7 @@ export type Move = {
     | "rise"
     | "shot"
     | "fire"
+    | "empire"
     | "storm"
     | "rain"
     | "march"

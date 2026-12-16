@@ -2,6 +2,7 @@ import type { Hero, Move } from "./types.ts";
 export const trees: Record<string, string[]> = {
   "Albert Einstein": ["Relativité", "Paradoxe", "Éternité"],
   "Nikola Tesla": ["Haute tension", "Inventeur", "Vitesse lumière"],
+  Napoléon: ["Cavalerie", "Garde", "Stratégie"],
   Kael: ["Assassin", "Chevalier", "Maître-lame"],
   "Karl Marx": ["Tribune", "Commune", "Avant-garde"],
   Blaze: ["Inferno", "Phénix", "Arcaniste"],
@@ -136,6 +137,15 @@ export const talents: Record<string, [string, string, string][]> = {
     ],
   ],
 };
+talents.Napoléon = talents.Kael.map(([key, name, tip]) => [
+  key,
+  name,
+  tip
+    .replace("Dash tranchant", "Charge de cavalerie")
+    .replace("Lame ascendante", "Envol de l’aigle")
+    .replace("Lame énergétique", "Salve dorée")
+    .replace("Frappe lourde", "Sabre impérial"),
+]);
 talents["Karl Marx"] = [
   ["velocity", "Rotatives", "Les Tracts volent 10 % plus vite."],
   ["distance", "Diffusion", "Les Tracts voyagent 12 pas supplémentaires."],
@@ -359,11 +369,16 @@ export function challenges(id: string) {
       ["Esquives réussies", 10, "Clandestin"],
       ["Éliminations", 15, "Révolutionnaire"],
     ] as const;
-  const sword = id === "Kael";
+  const sword = id === "Kael" || id === "Napoléon";
   return [
     ["Remporter des duels", 3, sword ? "Duelliste" : "Flamme vive"],
     [
-      "Dégâts · " + (sword ? "Dash tranchant" : "Boule de feu"),
+      "Dégâts · " +
+        (id === "Napoléon"
+          ? "Charge de cavalerie"
+          : sword
+            ? "Dash tranchant"
+            : "Boule de feu"),
       100,
       sword ? "Éclair azur" : "Artificière",
     ],

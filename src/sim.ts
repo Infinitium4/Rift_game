@@ -35,6 +35,11 @@ export class Fighter {
   burnOwner?: Fighter;
   lastMove?: Move;
   lastTick = -100;
+  empire = 0;
+  guards = new Map<
+    number,
+    { x: number; y: number; dir: number; age: number }
+  >();
   phoenix = 0;
   counter = 0;
   jumps = 2;
@@ -248,6 +253,7 @@ export class Match {
     this.ticks++;
     for (const p of this.players) {
       if (p.pause && !--p.pause.left) p.pause = undefined;
+      if (p.empire && !--p.empire) p.guards.clear();
       if (p.healedFx) p.healedFx--;
       if (p.dead) continue;
       // An independent three-second ring per life. Unfilled slots use spawn HP.
@@ -261,6 +267,8 @@ export class Match {
     this.players.forEach((p, i) => this.move(p, inputs[i]));
     for (const p of this.players) if (!p.dead && !p.stopped) this.afterMove(p);
     for (const p of this.players) if (!p.dead && !p.stopped) this.attack(p);
+    for (const p of this.players)
+      if (p.empire && !p.stopped && p.hp) this.march(p);
     for (const s of this.shots)
       if (s.life) {
         if (this.frozenAt(s.owner, s.x, s.y)) continue;
@@ -356,6 +364,8 @@ export class Match {
         if (other.has("renew") && other.hp > 0 && !other.dead)
           other.hp = Math.min(other.hero.hp, other.hp + 5);
         if (!this.training) p.lives--;
+        p.empire = 0;
+        p.guards.clear();
         p.dead = this.training ? 28 : 70;
         p.action = undefined;
         this.defeated(p);
@@ -602,6 +612,48 @@ export class Match {
     }
     if (m.kind === "vortex" && !s.life) this.effect(s.x, s.y, 0xaa70ff, 24);
   }
+  private march(p: Fighter) {
+    const m = p.hero.moves[5];
+    for (const q of this.opponents(p)) {
+      for (const side of [0, 1]) {
+        const key = q.index * 2 + side;
+        if (q.dead || !q.hp) {
+          p.guards.delete(key);
+          continue;
+        }
+        let g = p.guards.get(key);
+        if (!g) {
+          const dir = side ? -1 : 1;
+          g = {
+            x: q.x - dir * 215,
+            y: q.y,
+            dir,
+            age: (side * m.interval!) / 2,
+          };
+          p.guards.set(key, g);
+        }
+        if (this.frozenAt(p, g.x, g.y - 40)) continue;
+        const phase = g.age++ % m.interval!;
+        if (phase < 23 || phase >= 48) {
+          const dx = q.x - g.x;
+
+          g.x += Math.max(-9, Math.min(9, dx - g.dir * 46));
+          g.y += Math.max(-10, Math.min(10, q.y - g.y));
+        }
+        if (
+          phase === 36 &&
+          touches(q, {
+            x: g.x + (g.dir * m.range) / 2,
+            y: g.y - 34,
+            w: m.range / 2,
+            h: 23,
+            r: 0,
+          })
+        )
+          this.hit(p, q, m, g.dir);
+      }
+    }
+  }
   private attack(p: Fighter) {
     const a = p.action;
     if (!a) return;
@@ -610,6 +662,14 @@ export class Match {
       t = a.t++ - m.wind,
       k = m.kind;
     if (t < 0) return;
+    if (k === "empire") {
+      if (t === 0) {
+        p.empire = m.buff!;
+        p.guards.clear();
+      }
+      if (t + 1 >= m.time) this.finish(p, m);
+      return;
+    }
     if (t === 0 && k === "haste") p.haste = m.buff!;
     if (k === "midnight" || k === "rewind" || k === "warp") {
       if (t === 0) {
@@ -782,7 +842,7 @@ export class Match {
         if (p.hero.moves[i] !== m) p.cd[i] = Math.max(0, p.cd[i] - 60);
     }
     let bonus = m.kind === "collapse" && (q.slow || q.stopped) ? 3 : 0;
-    if (!fragment) {
+    if (!fragment && m.kind !== "empire") {
       if (p.hero.id === "Karl Marx" && !p.dead) {
         if (m === p.hero.moves[0]) p.solidarity = Math.min(3, p.solidarity + 1);
         else if (p.hero.moves.slice(2, 5).includes(m)) {
@@ -822,8 +882,11 @@ export class Match {
       (m.kind === "execute" && q.hp <= q.hero.hp * 0.3 ? 2 : 1);
     const raw = fragment
       ? 3
-      : Math.round(base * (p.phoenix && m.kind !== "phoenix" ? 1.15 : 1)) +
-        Math.min(6, bonus);
+      : Math.round(
+          base *
+            (p.empire && m.kind !== "empire" ? 1.25 : 1) *
+            (p.phoenix && m.kind !== "phoenix" ? 1.15 : 1),
+        ) + Math.min(6, bonus);
     const dmg = this.wound(
       p,
       q,

@@ -48,7 +48,7 @@ export function vault(ui: HTMLElement, p: Progress) {
  <div class="vaultBottom"><article><h3>Défis quotidiens　<small>Minuit UTC</small></h3>
  ${quests.map((q, i) => `<div class="task"><div>${q.title} · ${v.counts[i]} / ${q.goal}<progress max="${q.goal}" value="${v.counts[i]}"></progress></div><button data-claim="${i}" style="color:${tiers[q.tier].color}" ${v.claimed[i] || v.counts[i] < q.goal ? "disabled" : ""}>${v.claimed[i] ? "Reçu" : "+" + tiers[q.tier].name}</button></div>`).join("")}</article>
  <article><h3>Recrutement　<small>Fragments ou pièces</small></h3>
- ${recruits.map((h, i) => `<div class="task"><div class="sprite ${h.id}"></div><div>${h.id}<small>${v.owned[i] ? "Débloqué" : v.shards[i] + " / " + h.goal + " fragments"}</small></div><button data-buy="${i}" ${v.owned[i] || v.coins < h.cost ? "disabled" : ""}>${v.owned[i] ? "✓" : "● " + h.cost}</button></div>`).join("")}</article></div>
+ ${recruits.map((h, i) => `<div class="task"><div class="sprite ${h.id}"></div><div>${h.id}<small>${h.legendary && !v.owned[i] ? "Coffres légendaires · " : ""}${v.owned[i] ? "Débloqué" : v.shards[i] + " / " + h.goal + " fragments"}</small></div><button data-buy="${i}" ${v.owned[i] || v.coins < h.cost ? "disabled" : ""}>${v.owned[i] ? "✓" : h.legendary ? "Légendaire" : "● " + h.cost}</button></div>`).join("")}</article></div>
  <small>XP aléatoire sur un combattant débloqué　·　Doublon = 10 pièces par fragment　·　Légendaire = 20 % de chance de recruter directement</small></section>`;
     ui.querySelector<HTMLElement>(".vault")!.onclick = (e) => {
       const b = (e.target as Element).closest("button");

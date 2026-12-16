@@ -4,6 +4,8 @@ import { equipUltimate, learn, selected } from "./progression.ts";
 import "./tree.css";
 import {
   frames,
+  empireFrames,
+  empireCells,
   einsteinFrames,
   einsteinCells,
   teslaCells,
@@ -72,19 +74,22 @@ function comparison(m: Move, n: Move) {
 }
 function preview(id: string, pose: number) {
   const marx = id === "Karl Marx";
-  const special = marx || pose >= 6;
+  const imperial = id === "Napoléon";
+  const special = !imperial && (marx || pose >= 6);
   const tesla = id === "Nikola Tesla";
   const clock = id === "Albert Einstein";
-  const rect = clock
-    ? einsteinFrames[einsteinCells[pose + 10]]
-    : tesla
-      ? teslaFrames[teslaCells[pose + 10]]
-      : marx
-        ? marxFrames[marxCells[pose + 10]]
-        : special
-          ? [(pose - 6) * 396.6, id === "Kael" ? 0 : 396, 396, 396]
-          : frames[id as keyof typeof frames][10 + pose];
-  return `<svg class="pose" style="width:${(17 * rect[2]) / Math.max(rect[2], rect[3])}cqw;height:${(17 * rect[3]) / Math.max(rect[2], rect[3])}cqw" viewBox="${rect.join(" ")}"><image href="/${clock ? "einstein" : tesla ? "tesla-poses" : marx ? "marx" : special ? "powers" : id.toLowerCase()}.png" width="${!clock && !tesla && special ? 1983 : 1254}" height="${!clock && !tesla && special ? 793 : 1254}"/></svg>`;
+  const rect = imperial
+    ? empireFrames[empireCells[pose + 10]]
+    : clock
+      ? einsteinFrames[einsteinCells[pose + 10]]
+      : tesla
+        ? teslaFrames[teslaCells[pose + 10]]
+        : marx
+          ? marxFrames[marxCells[pose + 10]]
+          : special
+            ? [(pose - 6) * 396.6, id === "Kael" ? 0 : 396, 396, 396]
+            : frames[id as keyof typeof frames][10 + pose];
+  return `<svg class="pose" style="width:${(17 * rect[2]) / Math.max(rect[2], rect[3])}cqw;height:${(17 * rect[3]) / Math.max(rect[2], rect[3])}cqw" viewBox="${rect.join(" ")}"><image href="/${imperial ? "empire" : clock ? "einstein" : tesla ? "tesla-poses" : marx ? "marx" : special ? "powers" : id.toLowerCase()}.png" width="${!clock && !tesla && special ? 1983 : 1254}" height="${!clock && !tesla && special ? 793 : 1254}"/></svg>`;
 }
 export function roster(
   ui: HTMLElement,
@@ -96,6 +101,8 @@ export function roster(
 ) {
   const view = { x: 0, y: 0, zoom: 1 };
   let confirmReset = false;
+  choices = choices.filter((v) => progress.unlocked(v.id));
+  if (!choices.includes(h)) h = choices[0];
   const BASIC = -1;
   let index = 0,
     tab = 0,
@@ -126,7 +133,7 @@ export function roster(
           );
     const key = (slot: number) => labels[player][slot + 6];
     ui.innerHTML = `<section class="shade arsenal ${id.toLowerCase()}">
- <header><button data-back>‹ Retour</button><h2>Combattants</h2>${choices.map((v, i) => `<button data-hero="${i}" class="${h === v ? "on" : ""}">${v.id}</button>`).join("")}<b>Joueur ${player + 1}</b></header>
+ <header><button data-back>‹ Retour</button><h2>Collection</h2>${choices.map((v, i) => `<button data-hero="${i}" class="${h === v ? "on" : ""}" aria-label="${v.id}"><span class="sprite ${v.id}"></span><span>${v.id.split(" ").at(-1)}<small>Niv. ${levelOf(progress.profiles[v.id])}</small></span></button>`).join("")}<b>Joueur ${player + 1}</b></header>
  <nav><div>${["Pouvoirs", "Talents", "Maîtrise"].map((title, i) => `<button data-tab="${i}" class="${tab === i ? "on" : ""}">${title}</button>`).join("")}</div>
  <div>Build ${p.builds.map((_, i) => `<button data-build="${i}" class="${p.active[player] === i ? "on" : ""}">${i + 1}</button>`).join("")}<input maxlength="22" aria-label="Nom du build" title="Nom du build · sauvegarde automatique"></div></nav>
  ${

@@ -3,6 +3,7 @@ import type { Profile } from "./progression.ts";
 export const recruits = [
   { id: "Nikola Tesla", cost: 3000, goal: 50 },
   { id: "Albert Einstein", cost: 5000, goal: 75 },
+  { id: "Napoléon", cost: Infinity, goal: 100, legendary: true },
 ];
 export const tiers = [
   { name: "Commun", color: "#79eac1", min: 20, max: 50, xp: 40, fragments: 0 },
@@ -148,7 +149,9 @@ export function openChest(
     const full = i === 3 && random() < 0.2;
     const possible = recruits
       .map((_, j) => j)
-      .filter((j) => !full || !v.owned[j]);
+      .filter(
+        (j) => (i === 3 || !recruits[j].legendary) && (!full || !v.owned[j]),
+      );
     const j = possible.length
       ? possible[Math.floor(random() * possible.length)]
       : 0;

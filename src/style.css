@@ -411,3 +411,41 @@ kbd {
   font-size: 1.33cqw;
   padding-inline: 0.72cqw;
 }
+.sprite.Napoléon {
+  background: url(/empire.png) 0 0/400% auto no-repeat;
+  clip-path: inset(0 1% 3% 0);
+}
+.arsenal.napoléon {
+  --accent: #ffd15b;
+}
+.arsenal header {
+  gap: 0.65cqw;
+}
+.arsenal header button[data-hero] {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.32cqw;
+  padding: 0.24cqw 0.65cqw;
+  font-size: 1.35cqw;
+  line-height: 1.1;
+  min-width: 9.6cqw;
+}
+.arsenal header [data-hero] .sprite {
+  width: 3.1cqw;
+  height: 3.1cqw;
+  margin: 0;
+  animation: none;
+}
+.arsenal header [data-hero] small {
+  display: block;
+  font-size: 1cqw;
+  opacity: 0.82;
+}
+.arsenal header button:has(.Napoléon) {
+  border-color: #ffca50;
+}
+.vault .task .sprite {
+  width: 4cqw;
+  height: 4cqw;
+}

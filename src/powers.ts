@@ -1,10 +1,11 @@
+import { emperor } from "./empire.ts";
 import { einstein, extraTime, timeTips } from "./einstein.ts";
 import { tesla, teslaExtras, teslaTips } from "./tesla.ts";
 import { marx, marxExtras, marxTips } from "./marx.ts";
 import { kael } from "./kael.ts";
 import { blaze } from "./blaze.ts";
 import type { Hero, Move } from "./types.ts";
-export const heroes = [kael, blaze, marx, tesla, einstein];
+export const heroes = [kael, blaze, marx, tesla, einstein, emperor];
 export const unlocks = [1, 1, 1, 5, 10, 20, 30, 40, 1, 45];
 // Both ultimate variants share the original rank in existing saves.
 export const rankSlot = (i: number) => (i === 9 ? 8 : i);
@@ -179,6 +180,28 @@ register(
     "Charge un soleil pendant une demi-seconde, puis libère une explosion circulaire. La charge peut être interrompue.",
     "Déploie des ailes de feu. L’envol frappe autour de toi et tes autres coups infligent 15 % de dégâts supplémentaires pendant 4 s.",
     "Fais tomber une salve de météores autour de la position de l’adversaire.",
+  ],
+);
+register(
+  emperor,
+  catalog.Kael.moves
+    .slice(3, 8)
+    .map((m, i) => ({
+      ...m,
+      name: [
+        "Parade",
+        "Aigle plongeant",
+        "Feu de peloton",
+        "Coup de grâce",
+        "Garde impériale",
+      ][i],
+    })),
+  [
+    "Charge en avant et traverse les ennemis.",
+    "Remonte vers les plateformes en projetant les ennemis.",
+    "Projette une onde dorée à hauteur du torse.",
+    ...catalog.Kael.tips.slice(3, 8),
+    "Pendant 12 s, le ciel s’assombrit et deux soldats attaquent chaque ennemi à tour de rôle. Dégâts personnels +25 %. Les dégâts indiqués sont ceux d’un coup de soldat.",
   ],
 );
 register(marx, marxExtras, marxTips);

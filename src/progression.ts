@@ -235,6 +235,7 @@ export class Progress {
         storage?.getItem(storageKey) ?? storage?.getItem("rift.progress.v1");
       if (raw) {
         const data = JSON.parse(raw);
+        migrateEmpire(data);
         if (data?.version === 2) {
           saved = data.profiles ?? {};
           if (data.loot !== undefined) {
@@ -283,6 +284,7 @@ export class Progress {
   }
   static parseSnapshot(raw: string) {
     const data = JSON.parse(raw);
+    migrateEmpire(data);
     if (
       data?.version !== 2 ||
       (data.loot !== undefined && !validLoot(data.loot)) ||
@@ -389,4 +391,29 @@ export class Progress {
     this.save();
     return rows;
   }
+}
+
+function migrateEmpire(data: {
+  version: number;
+  profiles?: Record<string, Profile>;
+  loot?: ReturnType<typeof freshLoot>;
+}) {
+  if (data?.version !== 2) return;
+  const v = data.loot;
+  if (
+    v &&
+    Array.isArray(v.owned) &&
+    Array.isArray(v.shards) &&
+    v.owned.length === 2 &&
+    v.shards.length === 2
+  ) {
+    v.owned.push(false);
+    v.shards.push(0);
+  } else if (v) return;
+  if (
+    data.profiles &&
+    typeof data.profiles === "object" &&
+    !("Napoléon" in data.profiles)
+  )
+    data.profiles.Napoléon = fresh();
 }

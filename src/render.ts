@@ -7,7 +7,13 @@ import Phaser from "phaser";
 import { debug } from "./debug.ts";
 import { Match, STEP_MS } from "./sim.ts";
 import { animate } from "./animation.ts";
-import { einsteinFrames, frames, marxFrames, teslaFrames } from "./frames.ts";
+import {
+  empireFrames,
+  einsteinFrames,
+  frames,
+  marxFrames,
+  teslaFrames,
+} from "./frames.ts";
 import { sky } from "./sky.ts";
 import { bot } from "./bot.ts";
 import { read } from "./input.ts";
@@ -55,7 +61,10 @@ export class Arena extends Phaser.Scene {
   private cx = 640;
   private cy = 360;
   private fire!: Inferno;
+  private night!: Phaser.GameObjects.Rectangle;
+  private infantry: Phaser.GameObjects.Image[] = [];
   preload() {
+    this.load.image("Napoléon", "/empire.png");
     this.load.image("inferno", "/inferno.png");
     this.load.image("district", "/district.png");
     this.load.image("citadel", "/citadel.png");
@@ -86,6 +95,14 @@ export class Arena extends Phaser.Scene {
         texture.add(String(i), 0, x, y, w, h),
       );
     }
+    this.night = this.add
+      .rectangle(640, 360, 6000, 4000, 0x080924)
+      .setDepth(-0.5)
+      .setScrollFactor(0)
+      .setAlpha(0);
+    empireFrames.forEach(([x, y, w, h], i) =>
+      this.textures.get("Napoléon").add(String(i), 0, x, y, w, h),
+    );
     const clock = this.textures.get("Albert Einstein");
     einsteinFrames.forEach(([x, y, w, h], i) =>
       clock.add(String(i), 0, x, y, w, h),
@@ -352,6 +369,44 @@ export class Arena extends Phaser.Scene {
         2 + Math.cos(i + t * 0.05),
       );
     }
+    let count = 0,
+      darkness = 0;
+    for (const p of m.players) {
+      if (!p.empire) continue;
+      const ultimate = p.hero.moves[5];
+      darkness = Math.max(
+        darkness,
+        Math.min(1, p.empire / 35, (ultimate.buff! - p.empire + 1) / 22),
+      );
+      for (const soldier of p.guards.values()) {
+        const phase = (soldier.age - 1) % ultimate.interval!;
+        const frame =
+          phase < 23 || phase >= 48
+            ? 12
+            : phase < 36
+              ? 13
+              : phase < 43
+                ? 14
+                : 15;
+        const sprite = (this.infantry[count] ??= this.add
+          .image(0, 0, "Napoléon", "12")
+          .setOrigin(0.5, 1));
+        sprite
+          .setFrame(String(frame))
+          .setScale(74 / sprite.height)
+          .setPosition(
+            soldier.x + (frame === 14 ? 15 * soldier.dir : 0),
+            soldier.y - (frame === 12 ? Math.abs(Math.sin(t * 0.36)) * 5 : 0),
+          )
+          .setFlipX(soldier.dir < 0)
+          .setAlpha(Math.min(0.92, soldier.age / 10, p.empire / 20))
+          .setVisible(true);
+        count++;
+      }
+    }
+    this.night.setAlpha(darkness * 0.65);
+    for (let i = count; i < this.infantry.length; i++)
+      this.infantry[i].setVisible(false);
     for (const p of m.players) {
       const { x, y, dir: d, index: i, action: act } = p,
         c = p.hero.color;
@@ -384,6 +439,8 @@ export class Arena extends Phaser.Scene {
                 : "J1",
         )
         .setPosition(x, y - 119);
+      if (p.empire)
+        tag.setText(tag.text + " · +25% · " + Math.ceil(p.empire / 60) + "s");
       if (this.remote !== undefined)
         tag.setBackgroundColor(i % 2 ? "#ad351e" : "#065291");
       if (p.ground) g.fillStyle(0x121536, 0.32).fillEllipse(x, y, 76, 11);

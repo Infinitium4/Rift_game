@@ -116,6 +116,7 @@ function showDemo(
       p.x +
       ((
         {
+          empire: 300,
           titan: 330,
           rift: 350,
           arc: 210,
@@ -174,7 +175,7 @@ function select() {
   ui.innerHTML = `<div class="shade selection"><div class="row"><h2>${mode()}</h2>${cpu ? button("difficulty", "‹　" + levels[difficulty()] + "　›") : ""}</div><h1>Choisis tes combattants</h1><div class="row">${team()
     .map(
       (h, i) =>
-        `<div class="card">${i && cpu ? (difficulty() ? "Bot" : "Mannequin") : "Joueur " + (i + 1)}<div class="sprite ${h.id}"></div>${button("swap" + i, "‹　" + h.id + "　›")}<p class="small" style="margin-top:1cqw">${h.id === "Albert Einstein" ? "Soutien • Temps" : h.id === "Nikola Tesla" ? "Inventeur • Contrôle" : h.id === "Karl Marx" ? "Tract · +1 étoile par impact" : h.id === kael.id ? "Épéiste • Corps à corps" : "Pyromancienne • Distance"} • ${h.hp} PV<br>${h.moves.map((m, k) => "<b>" + labels[i][4 + k] + "</b> " + m.name).join("　")}</p>${i && cpu ? "" : `<button class="manage" id="manage${i}">Équipement · Niv. ${levelOf(progress.profiles[h.id])} <b></b></button>`}</div>`,
+        `<div class="card">${i && cpu ? (difficulty() ? "Bot" : "Mannequin") : "Joueur " + (i + 1)}<div class="sprite ${h.id}"></div>${button("swap" + i, "‹　" + h.id + "　›")}<p class="small" style="margin-top:1cqw">${h.id === "Napoléon" ? "Légendaire • Commandement" : h.id === "Albert Einstein" ? "Soutien • Temps" : h.id === "Nikola Tesla" ? "Inventeur • Contrôle" : h.id === "Karl Marx" ? "Tract · +1 étoile par impact" : h.id === kael.id ? "Épéiste • Corps à corps" : "Pyromancienne • Distance"} • ${h.hp} PV<br>${h.moves.map((m, k) => "<b>" + labels[i][4 + k] + "</b> " + m.name).join("　")}</p>${i && cpu ? "" : `<button class="manage" id="manage${i}">Équipement · Niv. ${levelOf(progress.profiles[h.id])} <b></b></button>`}</div>`,
     )
     .join(
       "",

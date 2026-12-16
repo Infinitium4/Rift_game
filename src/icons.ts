@@ -67,5 +67,11 @@ const paths = {
   ],
 };
 export function icon(hero: string, index: number) {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${paths[hero as keyof typeof paths][index]}"/></svg><em></em>`;
+  const symbol =
+    hero === "Napoléon"
+      ? index === 5
+        ? "M1 4L7 11 12 1 17 11 23 4 20 18H4ZM4 20H20V23H4Z"
+        : paths.Kael[index]
+      : paths[hero as keyof typeof paths][index];
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${symbol}"/></svg><em></em>`;
 }
