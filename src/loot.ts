@@ -4,6 +4,7 @@ export const recruits = [
   { id: "Nikola Tesla", cost: 3000, goal: 50 },
   { id: "Albert Einstein", cost: 5000, goal: 75 },
   { id: "Napoléon", cost: Infinity, goal: 100, legendary: true },
+  { id: "Charlie Kirk", cost: 4000, goal: 60 },
 ];
 export const tiers = [
   { name: "Commun", color: "#79eac1", min: 20, max: 50, xp: 40, fragments: 0 },
@@ -72,7 +73,8 @@ export function validLoot(v: Loot) {
 export function legacyLoot(profiles: Record<string, Profile>) {
   const v = freshLoot();
   v.owned = recruits.map(
-    ({ id }) => !!(profiles[id]?.xp || profiles[id]?.games),
+    ({ id }) =>
+      id !== "Charlie Kirk" && !!(profiles[id]?.xp || profiles[id]?.games),
   );
   return v;
 }

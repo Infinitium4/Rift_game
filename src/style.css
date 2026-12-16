@@ -446,8 +446,8 @@ kbd {
   border-color: #ffca50;
 }
 .vault .task .sprite {
-  width: 4cqw;
-  height: 4cqw;
+  width: 3cqw;
+  height: 3cqw;
 }
 .sprite.Kirk {
   background: url(/kirk.png) 0 0/300% auto no-repeat;

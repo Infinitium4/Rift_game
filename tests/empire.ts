@@ -41,12 +41,12 @@ test("Napoléon · pre-Empire save and legendary fragments", () => {
   data.loot.owned = [true, false];
   data.loot.shards = [0, 24];
   const { loot, profiles } = Progress.parseSnapshot(JSON.stringify(data));
-  assert.deepEqual(loot.owned, [true, false, false]);
-  assert.deepEqual(loot.shards, [0, 24, 0]);
+  assert.deepEqual(loot.owned, [true, false, false, false]);
+  assert.deepEqual(loot.shards, [0, 24, 0, 0]);
   assert.equal(profiles.Napoléon.xp, 0);
   loot.chests = [0, 1, 1, 5];
   for (const tier of [1, 2]) openChest(loot, tier, [], () => 0.99);
   assert.equal(loot.shards[2], 0);
-  for (let i = 0; i < 5; i++) openChest(loot, 3, [], () => 0.99);
+  for (let i = 0; i < 5; i++) openChest(loot, 3, [], () => 0.65);
   assert.equal(loot.owned[2], true);
 });

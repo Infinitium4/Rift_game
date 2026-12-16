@@ -410,11 +410,15 @@ function migrateRoster(data: {
     v &&
     Array.isArray(v.owned) &&
     Array.isArray(v.shards) &&
-    v.owned.length === 2 &&
-    v.shards.length === 2
+    [2, 3].includes(v.owned.length) &&
+    v.shards.length === v.owned.length
   ) {
-    v.owned.push(false);
-    v.shards.push(0);
+    const preEmpire = v.owned.length === 2;
+    while (v.owned.length < recruits.length) {
+      v.owned.push(false);
+      v.shards.push(0);
+    }
+    if (!preEmpire) return;
   } else if (v) return;
   if (
     data.profiles &&

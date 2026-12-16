@@ -1,3 +1,4 @@
+import { recruit, openChest } from "../src/loot.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Versus } from "../src/versus.ts";
@@ -65,9 +66,31 @@ test("Ovation · heal and accelerate allies only", () => {
 });
 test("Kirk · migrate previous saves", () => {
   const save = JSON.parse(new Progress().snapshot());
+  save.loot.owned.pop();
+  save.loot.shards.pop();
   delete save.profiles["Charlie Kirk"];
   save.loot.coins = 231;
   const migrated = Progress.parseSnapshot(JSON.stringify(save));
   assert.equal(migrated.profiles["Charlie Kirk"].xp, 0);
   assert.equal(migrated.loot.coins, 231);
+});
+test("Kirk · locked until recruited, previous XP preserved", () => {
+  const p = new Progress();
+  assert.equal(p.unlocked("Charlie Kirk"), false);
+  const old = JSON.parse(p.snapshot());
+  old.profiles["Charlie Kirk"].xp = 500;
+  old.loot.owned = [true, false, true];
+  old.loot.shards = [0, 12, 0];
+  const data = Progress.parseSnapshot(JSON.stringify(old));
+  assert.deepEqual(data.loot.owned, [true, false, true, false]);
+  assert.equal(data.profiles["Charlie Kirk"].xp, 500);
+  p.loot.coins = 3999;
+  assert.equal(recruit(p.loot, 3), "");
+  p.loot.coins++;
+  assert.ok(recruit(p.loot, 3));
+  assert.equal(p.loot.coins, 0);
+  assert.ok(p.unlocked("Charlie Kirk"));
+  data.loot.chests[3] = 3;
+  for (let i = 0; i < 3; i++) openChest(data.loot, 3, [], () => 0.99);
+  assert.equal(data.loot.owned[3], true);
 });

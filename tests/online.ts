@@ -65,6 +65,7 @@ for (const size of [2, 4])
         const c = connect();
         c.emit("enter", {
           code: auth.code,
+          owned: [false, false, false, i === 2],
           completed: i === 1 ? ["faubourgs", "revolution"] : [],
         });
         await next(c, "joined");
@@ -79,11 +80,13 @@ for (const size of [2, 4])
       assert.match(await next(first, "notice"), /verrouillé/);
       first.emit("pick", 2);
       assert.match(await next(first, "notice"), /verrouillé/);
+      first.emit("pick", 6);
+      assert.match(await next(first, "notice"), /verrouillé/);
       active[1].emit("pick", 2);
       if (size === 4) active[2].emit("pick", 6);
       for (const c of active) c.emit("ready");
       const records = await Promise.all(begins);
-      assert.deepEqual(records[0].ids, size === 2 ? [0, 2] : [0, 2, 6, 0]);
+      assert.deepEqual(records[0].ids, size === 2 ? [0, 2] : [0, 2, 6, 1]);
       const local = new Versus(records[0].ids);
       const replay = (frame: number[]) => local.step(frame.map(decode));
       active[1].on("tick", replay);
