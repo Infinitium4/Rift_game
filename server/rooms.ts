@@ -1,3 +1,4 @@
+import { levels } from "../src/levels.ts";
 import { randomBytes } from "node:crypto";
 import { Server, type Socket } from "socket.io";
 import type { Server as HttpServer } from "node:http";
@@ -5,6 +6,7 @@ import { heroes } from "../src/powers.ts";
 import { STEP_MS } from "../src/sim.ts";
 import { decode, Versus, type Seat } from "../src/versus.ts";
 type Player = Seat & {
+  allowed: number[];
   token: string;
   socket?: Socket;
   input: number;
@@ -33,7 +35,12 @@ export function rooms(http: HttpServer) {
       (p) => p && { hero: p.hero, ready: p.ready, online: p.online },
     );
     r.seats.forEach((p, you) =>
-      p?.socket?.emit("lobby", { code: r.code, seats, you }),
+      p?.socket?.emit("lobby", {
+        code: r.code,
+        seats,
+        you,
+        allowed: p.allowed,
+      }),
     );
   }
   function finish(r: Room) {
@@ -100,8 +107,19 @@ export function rooms(http: HttpServer) {
       const i = old ? r.seats.indexOf(old) : r.seats.indexOf(null);
       if (i < 0) return error("Salon complet");
       room = r;
+      // Local saves supply a chapter prefix, never hero indices or combat stats.
+      const completed = Array.isArray(arg.completed) ? arg.completed : [];
+      let cleared = 0;
+      while (
+        cleared < levels.length &&
+        completed[cleared] === levels[cleared].id
+      )
+        cleared++;
+      const locked = new Set(levels.slice(cleared).map((l) => l.unlock));
+      const allowed = heroes.flatMap((h, id) => (locked.has(h.id) ? [] : [id]));
       player = old ?? {
-        hero: i,
+        allowed,
+        hero: allowed[i % allowed.length],
         token: randomBytes(18).toString("hex"),
         ready: false,
         input: 1,
@@ -116,6 +134,7 @@ export function rooms(http: HttpServer) {
         s.emit("lobby", {
           code: r.code,
           you: i,
+          allowed: player.allowed,
           seats: r.seats.map((p) => ({
             hero: p!.hero,
             ready: true,
@@ -143,6 +162,8 @@ export function rooms(http: HttpServer) {
         !heroes[id]
       )
         return;
+      if (!player.allowed.includes(id))
+        return error("Personnage verrouillé en mode Histoire");
       player.hero = id;
       lobby(room);
     });

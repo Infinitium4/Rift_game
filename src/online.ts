@@ -11,6 +11,7 @@ export function online(
   ui: HTMLElement,
   game: HTMLElement,
   exit: () => void,
+  completed: string[],
 ) {
   const socket = io({
     forceNew: true,
@@ -37,6 +38,7 @@ export function online(
       e.preventDefault();
       if (socket.connected)
         socket.emit("enter", {
+          completed,
           code: ui.querySelector("input")!.value.toUpperCase(),
         });
       else notice("Connexion au serveur…");
@@ -72,11 +74,11 @@ export function online(
       return;
     }
     if (!socket.connected) return;
-    if (d.size) socket.emit("enter", { size: +d.size });
+    if (d.size) socket.emit("enter", { size: +d.size, completed });
     if (d.pick) socket.emit("pick", +d.pick);
     if (d.action) socket.emit(d.action);
   }
-  function lobby({ code, seats, you }: Lobby) {
+  function lobby({ code, seats, you, allowed }: Lobby) {
     seat = you;
     match = undefined;
     game.hidden = true;
@@ -86,7 +88,14 @@ export function online(
     const team = (i: number) =>
       `<section class="squad t${i}"><strong>Équipe ${side(i)}</strong>${seats.map((p, j) => (j % 2 !== i ? "" : `<div>J${j + 1}${j === you ? " · Toi" : ""}　${p ? heroes[p.hero].id : "Place libre"} <b>${!p ? "" : !p.online ? "Absent" : p.ready ? "✓ Prêt" : "…"}</b></div>`)).join("")}</section>`;
     wrap(
-      `<h2>${seats.length / 2}v${seats.length / 2}　·　Code à partager　<mark>${code}</mark></h2><div class="row">${team(0)}${team(1)}</div><div class="lineup">${heroes.map((h, i) => `<button data-pick="${i}" class="${me.hero === i ? "picked" : ""}" ${me.ready ? "disabled" : ""}><div class="sprite ${h.id}"></div>${h.id}</button>`).join("")}</div><div class="row">${seats.length === 4 ? '<button data-action="switchTeam" ' + (me.ready || !seats.some((v, i) => !v && i % 2 !== you % 2) ? "disabled" : "") + ">Changer de camp</button>" : ""}<button class="gold" data-action="ready">${me.ready ? "Annuler" : "Prêt"}</button></div>`,
+      `<h2>${seats.length / 2}v${seats.length / 2}　·　Code à partager　<mark>${code}</mark></h2><div class="row">${team(0)}${team(1)}</div><div class="lineup">${allowed
+        .map((i) => {
+          const h = heroes[i];
+          return `<button data-pick="${i}" class="${me.hero === i ? "picked" : ""}" ${me.ready ? "disabled" : ""}><div class="sprite ${h.id}"></div>${h.id}</button>`;
+        })
+        .join(
+          "",
+        )}</div><div class="row">${seats.length === 4 ? '<button data-action="switchTeam" ' + (me.ready || !seats.some((v, i) => !v && i % 2 !== you % 2) ? "disabled" : "") + ">Changer de camp</button>" : ""}<button class="gold" data-action="ready">${me.ready ? "Annuler" : "Prêt"}</button></div>`,
     );
     notice("Le combat démarre quand tous les joueurs sont prêts.");
   }

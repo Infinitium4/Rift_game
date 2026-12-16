@@ -91,6 +91,7 @@ function manage(i: number) {
       back();
     },
     showDemo,
+    back === select && !cpu ? available() : heroes,
   );
 }
 function showDemo(
@@ -161,6 +162,10 @@ function showDemo(
   play();
 }
 function select() {
+  if (!cpu)
+    choice = choice.map((h, i) =>
+      progress.unlocked(h.id) ? h : available()[i],
+    );
   screen = "select";
   game.hidden = true;
   ui.innerHTML = `<div class="shade selection"><div class="row"><h2>${mode()}</h2>${cpu ? button("difficulty", "‹　" + levels[difficulty()] + "　›") : ""}</div><h1>Choisis tes combattants</h1><div class="row">${team()
@@ -322,7 +327,7 @@ const actions: Record<string, () => void> = {
   online: () => {
     screen = "online";
     clear();
-    online(arena, ui, game, menu);
+    online(arena, ui, game, menu, progress.completed);
   },
   roster: () => manage(0),
   manage0: () => manage(0),
@@ -352,7 +357,8 @@ ui.onclick = (e) => {
   tone(500, 880, 0.12);
   if (id.startsWith("swap")) {
     const i = +id.at(-1)!;
-    choice[i] = heroes[(heroes.indexOf(choice[i]) + 1) % heroes.length];
+    const list = cpu ? heroes : available();
+    choice[i] = list[(list.indexOf(choice[i]) + 1) % list.length];
     select();
   } else actions[id]?.();
 };

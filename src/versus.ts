@@ -1,7 +1,12 @@
 import { Fighter, Match, type Input } from "./sim.ts";
 import { heroes } from "./powers.ts";
 export type Seat = { hero: number; ready: boolean; online: boolean };
-export type Lobby = { code: string; seats: (Seat | null)[]; you: number };
+export type Lobby = {
+  allowed: number[];
+  code: string;
+  seats: (Seat | null)[];
+  you: number;
+};
 export type Result = { winner: number; damage: number[]; kos: number[] };
 
 // Slots 1 and 3 play blue, 2 and 4 play red.
