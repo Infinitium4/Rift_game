@@ -104,21 +104,37 @@ export function recruit(v: Loot, i: number) {
   const h = recruits[i];
   if (!h || v.owned[i] || v.coins < h.cost) return "";
   v.coins -= h.cost;
-  return fragments(v, i, h.goal - v.shards[i]);
+  return fragments(v, i, h.goal - v.shards[i])[0].label;
 }
-function fragments(v: Loot, i: number, n: number) {
+export type Reward = {
+  label: string;
+  hero?: string;
+  detail?: string;
+  unlock?: boolean;
+};
+function fragments(v: Loot, i: number, n: number): Reward[] {
   const h = recruits[i];
   const used = v.owned[i] ? 0 : Math.min(n, h.goal - v.shards[i]);
   v.shards[i] += used;
   const extra = (n - used) * 10;
   v.coins += extra;
-  let text = used ? "+" + used + " fragments · " + h.id : "";
+  const rewards: Reward[] = [];
   if (v.shards[i] === h.goal) {
     v.owned[i] = true;
     v.shards[i] = 0;
-    text = h.id + " débloqué !";
-  }
-  return text + (extra ? " +" + extra + " pièces (doublons)" : "");
+    rewards.push({ hero: h.id, label: h.id + " débloqué !", unlock: true });
+  } else if (used)
+    rewards.push({
+      hero: h.id,
+      label: "+" + used + " fragments",
+      detail: v.shards[i] + " / " + h.goal,
+    });
+  if (extra)
+    rewards.push({
+      label: "+" + extra + " pièces",
+      detail: "Doublons · " + h.id,
+    });
+  return rewards;
 }
 export function openChest(
   v: Loot,
@@ -131,7 +147,7 @@ export function openChest(
   v.chests[i]--;
   const coins = tier.min + Math.floor(random() * (tier.max - tier.min + 1));
   v.coins += coins;
-  const lines = ["+" + coins + " pièces"];
+  const rewards: Reward[] = [{ label: "+" + coins + " pièces" }];
   if (tier.xp) {
     const candidates = eligible.filter((h) => h.profile.xp < 4900);
     if (candidates.length) {
@@ -139,10 +155,10 @@ export function openChest(
         candidates[Math.floor(random() * candidates.length)];
       const gain = Math.min(4900 - profile.xp, tier.xp);
       profile.xp += gain;
-      lines.push("+" + gain + " XP · " + id);
+      rewards.push({ label: "+" + gain + " XP", hero: id });
     } else {
       v.coins += tier.xp;
-      lines.push("+" + tier.xp + " pièces · niveaux max");
+      rewards.push({ label: "+" + tier.xp + " pièces", detail: "Niveaux max" });
     }
   }
   if (tier.fragments) {
@@ -155,9 +171,13 @@ export function openChest(
     const j = possible.length
       ? possible[Math.floor(random() * possible.length)]
       : 0;
-    lines.push(
-      fragments(v, j, full ? recruits[j].goal - v.shards[j] : tier.fragments),
+    rewards.push(
+      ...fragments(
+        v,
+        j,
+        full ? recruits[j].goal - v.shards[j] : tier.fragments,
+      ),
     );
   }
-  return lines.join("　•　");
+  return rewards;
 }

@@ -109,22 +109,205 @@
   width: 6cqw;
   height: 6cqw;
 }
-.burst .lid {
-  animation: chestOpen 0.85s;
+.shade.reveal {
+  overflow: hidden;
+  isolation: isolate;
+  cursor: pointer;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--shine) 60%, #0d2347),
+    #112655 52%,
+    #050922
+  );
+  gap: 1.6cqw;
+}
+.reveal strong {
+  font-size: 2.6cqw;
+  letter-spacing: 0.13em;
+  color: var(--shine);
+  font-style: italic;
+  text-shadow: 0 0.25cqw #060f22;
+}
+.rays {
+  position: absolute;
+  inset: -70cqw;
+  z-index: -1;
+  background: repeating-conic-gradient(#ffffff14 0deg, transparent 11deg 20deg);
+  animation: spinLoot 32s linear infinite;
+}
+.prize {
+  height: 31cqw;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.prize svg {
+  width: 26cqw;
+  animation: rattle 0.85s both;
+  filter: drop-shadow(0 0 2cqw var(--shine));
+  color: var(--shine);
+}
+.prize .lid {
   transform-origin: 12px 45px;
+  animation: openLid 0.85s both;
 }
-.burst svg {
-  animation: treasure 0.85s;
+.drop {
+  animation: lootPop 0.45s both;
+  text-shadow: 0 0.35cqw #0d1533;
 }
-@keyframes chestOpen {
+.drop h2 {
+  font-size: 4.7cqw;
+  font-style: italic;
+  margin-top: 0.7cqw;
+}
+.drop p {
+  font-size: 2cqw;
+  color: var(--shine);
+  letter-spacing: 0.1em;
+  min-height: 2.5cqw;
+}
+.drop .sprite {
+  width: 19cqw;
+  height: 19cqw;
+  filter: drop-shadow(0 0 0.8cqw var(--shine));
+}
+.rareDrop {
+  color: #ffdc63;
+  filter: drop-shadow(0 0 1cqw #ffad3888);
+}
+.coin {
+  margin: 2cqw auto;
+  width: 14cqw;
+  line-height: 12cqw;
+  border-radius: 50%;
+  border: 1cqw solid #fff18f;
+  background: linear-gradient(135deg, #fff98c, #ffb71c 55%, #eb760b);
+  box-shadow:
+    0 0.8cqw #b35812,
+    inset 0 0.55cqw #de7b14,
+    0 0 3cqw #ffdf57;
+  color: #fffbba;
+  font-size: 10cqw;
+  text-shadow: 0 0.45cqw #bb5910;
+  transform: rotate(-12deg);
+}
+.prize i {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  color: #fffac7;
+  animation: lootSpark 0.8s both;
+  pointer-events: none;
+}
+.steps {
+  display: flex;
+  gap: 1cqw;
+}
+.steps i {
+  width: 1cqw;
+  height: 1cqw;
+  rotate: 45deg;
+  border: 2px solid var(--shine);
+  background: #112344;
+}
+.steps .lit {
+  background: var(--shine);
+  box-shadow: 0 0 1cqw var(--shine);
+}
+.reveal button {
+  min-width: 19cqw;
+}
+@keyframes spinLoot {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes rattle {
+  0% {
+    scale: 0.4;
+  }
+  30%,
+  50% {
+    rotate: -6deg;
+  }
   40%,
-  75% {
-    transform: rotate(-25deg);
+  60% {
+    rotate: 6deg;
+  }
+  100% {
+    scale: 1.12;
+    filter: brightness(1.7) drop-shadow(0 0 3cqw var(--shine));
   }
 }
-@keyframes treasure {
-  35% {
-    scale: 1.13;
-    filter: drop-shadow(0 0 2cqw var(--shine)) brightness(1.7);
+@keyframes openLid {
+  0%,
+  55% {
+    rotate: 0deg;
   }
+  100% {
+    rotate: -32deg;
+  }
+}
+@keyframes lootPop {
+  0% {
+    scale: 0.15;
+    opacity: 0;
+    rotate: -9deg;
+  }
+  65% {
+    scale: 1.12;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes lootSpark {
+  from {
+    transform: rotate(var(--angle)) translateX(4cqw);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(var(--reach)) scale(0.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal * {
+    animation: none !important;
+  }
+  .prize i {
+    display: none;
+  }
+}
+.coin::before,
+.prize i,
+.reveal strong::before,
+.reveal strong::after {
+  content: "";
+  display: inline-block;
+  width: 1.6cqw;
+  height: 1.6cqw;
+  background: currentColor;
+  clip-path: polygon(
+    50% 0,
+    63% 37%,
+    100% 50%,
+    63% 63%,
+    50% 100%,
+    37% 63%,
+    0 50%,
+    37% 37%
+  );
+}
+.reveal strong::before,
+.reveal strong::after {
+  margin: 0 1.4cqw;
+}
+.coin {
+  display: grid;
+  place-items: center;
+  height: 14cqw;
+}
+.coin::before {
+  width: 9cqw;
+  height: 9cqw;
 }

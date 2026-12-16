@@ -1,6 +1,7 @@
 import type { Progress } from "./progression.ts";
 import { heroes } from "./powers.ts";
 import {
+  type Reward,
   claim,
   daily,
   openChest,
@@ -29,7 +30,7 @@ ${Array.from({ length: i + 1 }, (_, n) => `<path fill="#fff2b0" transform="trans
 }
 export function vault(ui: HTMLElement, p: Progress) {
   const v = p.loot;
-  function paint(message = "", opened = -1) {
+  function paint(message = "") {
     daily(v);
     ui.innerHTML = `<section class="shade vault">
  <header><button id="menu">‹ Menu</button><h2>Chambre des trésors</h2><b>●　${v.coins} pièces</b></header>
@@ -38,7 +39,7 @@ export function vault(ui: HTMLElement, p: Progress) {
      (
        t,
        i,
-     ) => `<button style="--shine:${t.color}" data-open="${i}" class="${opened === i ? "burst" : ""}" ${v.chests[i] ? "" : "disabled"}>
+     ) => `<button style="--shine:${t.color}" data-open="${i}" ${v.chests[i] ? "" : "disabled"}>
  <strong>${t.name} × ${v.chests[i]}</strong>${chest(i)}
  <small>${t.min === t.max ? t.min : t.min + "–" + t.max} pièces${t.xp ? " · " + t.xp + " XP" : ""}${t.fragments ? " · " + t.fragments + " fragments" : ""}</small>
  <span>${v.chests[i] ? "Ouvrir" : "Vide"}</span></button>`,
@@ -54,17 +55,29 @@ export function vault(ui: HTMLElement, p: Progress) {
       const b = (e.target as Element).closest("button");
       if (!b || b.disabled) return;
       const d = b.dataset;
-      let result = "",
-        i = -1;
+      let result = "";
       if (d.open !== undefined) {
-        i = +d.open;
-        result = openChest(
+        const i = +d.open;
+        const rewards = openChest(
           v,
           i,
           heroes
             .filter((h) => p.unlocked(h.id))
             .map((h) => ({ id: h.id, profile: p.profiles[h.id] })),
         );
+        if (rewards) {
+          p.save();
+          reveal(ui, i, rewards, () =>
+            paint(
+              rewards
+                .map((r) =>
+                  r.hero && !r.unlock ? r.hero + " " + r.label : r.label,
+                )
+                .join(" · ") + (p.error ? " · Sauvegarde indisponible" : ""),
+            ),
+          );
+        }
+        return;
       } else if (d.claim !== undefined) result = claim(v, +d.claim);
       else if (d.buy !== undefined) {
         const n = +d.buy,
@@ -75,9 +88,58 @@ export function vault(ui: HTMLElement, p: Progress) {
       if (result) {
         p.save();
         tone(330, 1200, 0.4);
-        paint(result + (p.error ? " · Sauvegarde indisponible" : ""), i);
+        paint(result + (p.error ? " · Sauvegarde indisponible" : ""));
       }
     };
   }
   paint();
+}
+
+function reveal(
+  ui: HTMLElement,
+  tier: number,
+  rewards: Reward[],
+  done: () => void,
+) {
+  const { name, color } = tiers[tier];
+  ui.innerHTML = `<section class="shade reveal" style="--shine:${color}">
+ <div class="rays"></div>
+ <strong>Coffre ${name}</strong>
+ <div class="prize" aria-live="polite">${chest(tier)}</div>
+ <div class="steps">${rewards.map(() => "<i></i>").join("")}</div>
+ <button class="gold">Révéler</button></section>`;
+  const stage = ui.querySelector<HTMLElement>(".prize")!;
+  const next = ui.querySelector("button")!;
+  const steps = ui.querySelectorAll(".steps i");
+  let index = 0,
+    ready = performance.now() + 350;
+  tone(110, 550, 0.65);
+  function advance() {
+    if (!stage.isConnected || performance.now() < ready) return;
+    ready = performance.now() + 300;
+    if (index === rewards.length) {
+      done();
+      return;
+    }
+    const r = rewards[index];
+    steps[index++].classList.add("lit");
+    stage.innerHTML = `<div class="drop ${r.unlock ? "rareDrop" : ""}">
+ ${r.hero ? `<div class="sprite ${r.hero}"></div>` : '<div class="coin"></div>'}
+ <h2>${r.label}</h2><p>${[r.unlock ? "Nouveau combattant" : r.hero, r.detail].filter(Boolean).join(" · ")}</p>
+ </div>${Array.from({ length: 20 }, (_, i) => `<i style="--angle:${18 * i}deg;--reach:${16 + (i % 4) * 3}cqw"></i>`).join("")}`;
+    tone(320, 640 + index * 150, 0.32);
+    if (r.unlock) tone(520, 1560, 0.9);
+    next.textContent =
+      index === rewards.length
+        ? "Terminer"
+        : "Suivant · " + index + " / " + rewards.length;
+  }
+  next.focus();
+  next.onkeydown = (e) => {
+    if (e.repeat) e.preventDefault();
+  };
+  next.parentElement!.onclick = advance;
+  window.setTimeout(() => {
+    if (!index) advance();
+  }, 950);
 }
