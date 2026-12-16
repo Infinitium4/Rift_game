@@ -285,3 +285,42 @@
   margin-top: 0.7cqw;
   color: #ffdd85;
 }
+.arsenal nav [data-tab] {
+  padding-inline: 0.85cqw;
+  font-size: 1.4cqw;
+}
+.arsenal nav [data-tab="3"] {
+  color: #ffdc76;
+}
+.rebirth article {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.rebirth article:last-child {
+  text-align: left;
+}
+.rebirth .stage {
+  margin: 1cqw auto;
+  background: radial-gradient(ellipse, #f9b83a66, transparent 70%);
+}
+.rebirth .compare {
+  margin: 0.45cqw 0;
+}
+.rebirth.reborn .sprite {
+  animation: reborn 0.85s ease-out;
+}
+@keyframes reborn {
+  from {
+    opacity: 0;
+    scale: 0.55;
+    filter: brightness(6);
+  }
+  60% {
+    scale: 1.1;
+    filter: drop-shadow(0 0 2cqw gold);
+  }
+  to {
+    scale: 1;
+  }
+}

@@ -26,10 +26,11 @@ import {
   rankSlot,
   unlocks,
 } from "./powers.ts";
-import type { Hero } from "./types.ts";
+import type { Hero, Move } from "./types.ts";
 import type { Match } from "./sim.ts";
 export const storageKey = "rift.progress.v2";
 export const fresh = () => ({
+  rebirths: 0,
   basicRank: 0,
   heavyRank: 0,
   xp: 0,
@@ -118,9 +119,42 @@ export function equip(p: Profile, player: number, slot: number, i: number) {
   b.skills[slot] = i;
   return true;
 }
+export const rebirthLevel = 50;
+export const multiplier = (p: Profile) => 1 + p.rebirths * 0.5;
+export function rebirthPreview(p: Profile): Profile {
+  const reset = fresh();
+  return {
+    ...p,
+    xp: 0,
+    rebirths: p.rebirths + 1,
+    basicRank: 0,
+    heavyRank: 0,
+    ranks: reset.ranks,
+    builds: reset.builds.map((b, i) => ({
+      ...b,
+      name: p.builds[i].name,
+      passive: p.builds[i].passive,
+    })),
+  };
+}
+export function rebirth(p: Profile) {
+  if (levelOf(p) < rebirthLevel || !Number.isSafeInteger(p.rebirths + 1))
+    return false;
+  Object.assign(p, rebirthPreview(p));
+  return true;
+}
+export function scaledMove(m: Move, p: Profile): Move {
+  if (!p.rebirths) return m;
+  const factor = multiplier(p);
+  return {
+    ...m,
+    damage: Math.round(m.damage * factor),
+    ...(m.nextHit ? { nextHit: Math.round(m.nextHit * factor) } : {}),
+  };
+}
 export function build(hero: Hero, p: Profile, player: number): Hero {
   const b = selected(p, player);
-  return specialize(
+  const result = specialize(
     {
       ...hero,
       passive: b.passive,
@@ -136,12 +170,19 @@ export function build(hero: Hero, p: Profile, player: number): Hero {
     },
     b.talents,
   );
+  if (!p.rebirths) return result;
+  return {
+    ...result,
+    hp: Math.round(result.hp * multiplier(p)),
+    moves: result.moves.map((m) => scaledMove(m, p)),
+  };
 }
 const bounded = (n: number, max = Number.MAX_SAFE_INTEGER) =>
   Number.isInteger(n) && n >= 0 && n <= max;
 function valid(p: Profile, id: string) {
   return (
     p &&
+    bounded(p.rebirths) &&
     bounded(p.xp) &&
     bounded(p.basicRank) &&
     bounded(p.heavyRank) &&
@@ -274,7 +315,7 @@ export class Progress {
       this.error = true;
     }
     for (const h of heroes) {
-      const profile = { ...{ basicRank: 0 }, ...saved[h.id] };
+      const profile = { ...{ rebirths: 0, basicRank: 0 }, ...saved[h.id] };
       this.profiles[h.id] = valid(profile, h.id) ? profile : fresh();
     }
     if (legacy) this.loot = legacyLoot(this.profiles);
@@ -414,6 +455,8 @@ function migrateRoster(data: {
 }) {
   if (data?.version !== 2) return;
   for (const profile of Object.values(data.profiles ?? {})) {
+    if (profile && typeof profile === "object" && !("rebirths" in profile))
+      Object.assign(profile, { rebirths: 0 });
     if (profile && typeof profile === "object" && !("heavyRank" in profile))
       Object.assign(profile, { heavyRank: 0 });
   }

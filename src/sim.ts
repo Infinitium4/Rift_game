@@ -65,7 +65,7 @@ export class Fighter {
   cd = Array(6).fill(0) as number[];
   stopped = 0;
   haste = 0;
-  hpLog?: Uint16Array;
+  hpLog?: Float64Array;
   pastHp = 0;
   healedFx = 0;
   pause?: { x: number; y: number; r: number; left: number };
@@ -332,7 +332,7 @@ export class Match {
       if (p.healedFx) p.healedFx--;
       if (p.dead) continue;
       // An independent three-second ring per life. Unfilled slots use spawn HP.
-      const log = (p.hpLog ??= new Uint16Array(180).fill(p.hero.hp));
+      const log = (p.hpLog ??= new Float64Array(180).fill(p.hero.hp));
       const index = this.ticks % log.length;
       p.pastHp = log[index];
       log[index] = p.hp;
