@@ -234,17 +234,55 @@ export class Progress {
       this.profiles[h.id] = valid(profile, h.id) ? profile : fresh();
     }
   }
+  snapshot() {
+    return JSON.stringify({
+      version: 2,
+      profiles: this.profiles,
+      completed: this.completed,
+    });
+  }
+  static parseSnapshot(raw: string) {
+    const data = JSON.parse(raw);
+    if (
+      data?.version !== 2 ||
+      !Array.isArray(data.completed) ||
+      data.completed.length > levels.length ||
+      data.completed.some((id: unknown, i: number) => id !== levels[i].id) ||
+      !heroes.every((h) => valid(data.profiles?.[h.id], h.id))
+    )
+      throw Error("Invalid save");
+    return data as Pick<Progress, "profiles" | "completed">;
+  }
+  previous() {
+    try {
+      return this.storage?.getItem(storageKey + ".previous");
+    } catch {
+      return null;
+    }
+  }
+  restore(raw: string) {
+    const data = Progress.parseSnapshot(raw);
+    if (!this.storage) throw Error("Storage unavailable");
+    this.storage.setItem(storageKey + ".previous", this.snapshot());
+    this.storage.setItem(storageKey, raw);
+    this.profiles = data.profiles;
+    this.completed = data.completed;
+    this.error = false;
+  }
   save() {
     try {
       if (!this.storage) throw Error();
-      this.storage.setItem(
-        storageKey,
-        JSON.stringify({
-          version: 2,
-          profiles: this.profiles,
-          completed: this.completed,
-        }),
-      );
+      const last = this.storage.getItem(storageKey);
+      const current = this.snapshot();
+      if (last && last !== current) {
+        try {
+          Progress.parseSnapshot(last);
+          this.storage.setItem(storageKey + ".previous", last);
+        } catch {
+          /* A broken or inaccessible backup should not prevent saving. */
+        }
+      }
+      this.storage.setItem(storageKey, current);
       this.error = false;
     } catch {
       this.error = true;

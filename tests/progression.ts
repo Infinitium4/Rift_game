@@ -217,3 +217,29 @@ for (const hero of heroes)
     store.save();
     assert.equal(new Progress(disk).profiles[hero.id].basicRank, 5);
   });
+test("Backup transfer, validation and undo", () => {
+  const data = new Map<string, string>();
+  const disk = {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
+  };
+  const p = new Progress(disk);
+  p.profiles.Kael.xp = 450;
+  p.save();
+  p.profiles.Kael.xp = 650;
+  p.save();
+  assert.equal(Progress.parseSnapshot(p.previous()!).profiles.Kael.xp, 450);
+  const other = new Progress();
+  other.profiles.Blaze.xp = 800;
+  other.completed.push("faubourgs");
+  const before = p.snapshot();
+  p.restore(other.snapshot());
+  assert.equal(new Progress(disk).snapshot(), other.snapshot());
+  assert.throws(() => p.restore("{}"));
+  assert.throws(() =>
+    p.restore(other.snapshot().replace('"xp":800', '"xp":-1')),
+  );
+  assert.equal(p.snapshot(), other.snapshot());
+  p.restore(p.previous()!);
+  assert.equal(new Progress(disk).snapshot(), before);
+});

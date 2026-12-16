@@ -1,3 +1,4 @@
+import { backups } from "./backups.ts";
 import { online } from "./online.ts";
 import { Story } from "./story.ts";
 import { levels as missions } from "./levels.ts";
@@ -47,7 +48,7 @@ function menu() {
   arena.script = undefined;
   arena.match = undefined;
   game.hidden = true;
-  ui.innerHTML = `<div class="center"><img class="logo" src="/logo.svg" alt="RIFT">${button("play", "Jouer", true)}${button("online", "En ligne · 1v1 / 2v2")}${button("story", "Mode Histoire")}<button class="mode" id="mode"><span>❮</span>${mode()}<span>❯</span></button></div><footer>${button("help", "Commandes")}${button("roster", "Combattants")}<div>Sky Ruins　<b>◆</b>　V.0.7</div></footer>${warning()}`;
+  ui.innerHTML = `<div class="center"><img class="logo" src="/logo.svg" alt="RIFT">${button("play", "Jouer", true)}${button("online", "En ligne · 1v1 / 2v2")}${button("story", "Mode Histoire")}<button class="mode" id="mode"><span>❮</span>${mode()}<span>❯</span></button></div><footer>${button("help", "Commandes")}${button("roster", "Combattants")}${button("backups", "Sauvegarde")}</footer>${warning()}`;
 }
 function story() {
   screen = "story";
@@ -314,6 +315,10 @@ const actions: Record<string, () => void> = {
   retry: () => mission(missionIndex),
   help,
   play: select,
+  backups: () => {
+    screen = "backups";
+    backups(ui, progress);
+  },
   online: () => {
     screen = "online";
     clear();
