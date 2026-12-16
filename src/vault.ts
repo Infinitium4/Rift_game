@@ -6,7 +6,14 @@ import {
   daily,
   openChest,
   quests,
+  canTrain,
+  train,
+  trainingCost,
+  trainingXP,
   recruit,
+  recruitPrice,
+  chestContents,
+  xpPerShard,
   recruits,
   tiers,
 } from "./loot.ts";
@@ -30,8 +37,14 @@ ${Array.from({ length: i + 1 }, (_, n) => `<path fill="#fff2b0" transform="trans
 }
 export function vault(ui: HTMLElement, p: Progress) {
   const v = p.loot;
+  let trainee = 0;
   function paint(message = "") {
     daily(v);
+    const owned = heroes.filter((h) => p.unlocked(h.id));
+    const hero = owned[trainee];
+    const training = canTrain(v)
+      ? `<div class="task training"><button data-cycle>‹ ${hero.id} ›</button><button data-train ${v.coins < trainingCost ? "disabled" : ""}>+${trainingXP} XP · ${trainingCost} pièces</button></div>`
+      : "";
     ui.innerHTML = `<section class="shade vault">
  <header><button id="menu">‹ Menu</button><h2>Chambre des trésors</h2><b>●　${v.coins} pièces</b></header>
  <div class="boxes">${tiers
@@ -41,29 +54,46 @@ export function vault(ui: HTMLElement, p: Progress) {
        i,
      ) => `<button style="--shine:${t.color}" data-open="${i}" ${v.chests[i] ? "" : "disabled"}>
  <strong>${t.name} × ${v.chests[i]}</strong>${chest(i)}
- <small>${t.min === t.max ? t.min : t.min + "–" + t.max} pièces${t.xp ? " · " + t.xp + " XP" : ""}${t.fragments ? " · " + t.fragments + " fragments" : ""}</small>
+ <small>${chestContents(v, i)}</small>
  <span>${v.chests[i] ? "Ouvrir" : "Vide"}</span></button>`,
    )
    .join("")}</div>
  <output>${message || "Victoire IA ou en ligne · 1 coffre　 /　 Défaite en ligne · 15 pièces　 /　 Boss · Épique ou légendaire"}</output>
  <div class="vaultBottom"><article><h3>Défis quotidiens　<small>Minuit UTC</small></h3>
- ${quests.map((q, i) => `<div class="task"><div>${q.title} · ${v.counts[i]} / ${q.goal}<progress max="${q.goal}" value="${v.counts[i]}"></progress></div><button data-claim="${i}" style="color:${tiers[q.tier].color}" ${v.claimed[i] || v.counts[i] < q.goal ? "disabled" : ""}>${v.claimed[i] ? "Reçu" : "+" + tiers[q.tier].name}</button></div>`).join("")}</article>
- <article><h3>Recrutement　<small>Fragments ou pièces</small></h3>
- ${recruits.map((h, i) => `<div class="task"><div class="sprite ${h.id}"></div><div>${h.id}<small>${h.legendary && !v.owned[i] ? "Coffres légendaires · " : ""}${v.owned[i] ? "Débloqué" : v.shards[i] + " / " + h.goal + " fragments"}</small></div><button data-buy="${i}" ${v.owned[i] || v.coins < h.cost ? "disabled" : ""}>${v.owned[i] ? "✓" : h.legendary ? "Légendaire" : "● " + h.cost}</button></div>`).join("")}</article></div>
- <small>XP aléatoire sur un combattant débloqué　·　Doublon = 10 pièces par fragment　·　Légendaire = 20 % de chance de recruter directement</small></section>`;
+ ${quests.map((q, i) => `<div class="task"><div>${q.title} · ${v.counts[i]} / ${q.goal}<progress max="${q.goal}" value="${v.counts[i]}"></progress></div><button data-claim="${i}" style="color:${tiers[q.tier].color}" ${v.claimed[i] || v.counts[i] < q.goal ? "disabled" : ""}>${v.claimed[i] ? "Reçu" : "+" + tiers[q.tier].name}</button></div>`).join("")}${training}</article>
+ <article><h3>Recrutement　<small>${canTrain(v) ? "" : "Les fragments réduisent le prix"}</small></h3>
+ ${recruits.map((h, i) => `<div class="task"><div class="sprite ${h.id}"></div><div>${h.id}<small>${h.legendary && !v.owned[i] ? "Coffres légendaires · " : ""}${v.owned[i] ? "Débloqué" : v.shards[i] + " / " + h.goal + " fragments"}</small></div><button data-buy="${i}" ${v.owned[i] || v.coins < recruitPrice(v, i) ? "disabled" : ""}>${v.owned[i] ? "✓" : h.legendary ? "Légendaire" : "● " + recruitPrice(v, i)}</button></div>`).join("")}</article></div>
+ <small>Fragments redistribués aux recrues manquantes, sinon ${xpPerShard} XP chacun${v.owned.every(Boolean) ? "" : "　·　Légendaire · 20 % de recrutement direct"}</small></section>`;
     ui.querySelector<HTMLElement>(".vault")!.onclick = (e) => {
       const b = (e.target as Element).closest("button");
       if (!b || b.disabled) return;
       const d = b.dataset;
       let result = "";
-      if (d.open !== undefined) {
+      if (d.cycle !== undefined) {
+        trainee = (trainee + 1) % owned.length;
+        paint();
+        return;
+      }
+      if (d.train !== undefined) {
+        if (
+          confirm(
+            "Dépenser " +
+              trainingCost +
+              " pièces pour donner " +
+              trainingXP +
+              " XP à " +
+              hero.id +
+              " ?",
+          ) &&
+          train(v, p.profiles[hero.id])
+        )
+          result = hero.id + " · +" + trainingXP + " XP";
+      } else if (d.open !== undefined) {
         const i = +d.open;
         const rewards = openChest(
           v,
           i,
-          heroes
-            .filter((h) => p.unlocked(h.id))
-            .map((h) => ({ id: h.id, profile: p.profiles[h.id] })),
+          owned.map((h) => ({ id: h.id, profile: p.profiles[h.id] })),
         );
         if (rewards) {
           p.save();
@@ -82,7 +112,11 @@ export function vault(ui: HTMLElement, p: Progress) {
       else if (d.buy !== undefined) {
         const n = +d.buy,
           h = recruits[n];
-        if (confirm("Recruter " + h.id + " pour " + h.cost + " pièces ?"))
+        if (
+          confirm(
+            "Recruter " + h.id + " pour " + recruitPrice(v, n) + " pièces ?",
+          )
+        )
           result = recruit(v, n);
       }
       if (result) {

@@ -124,11 +124,60 @@ export function claim(v: Loot, i: number) {
   v.chests[q.tier]++;
   return "+1 coffre " + tiers[q.tier].name;
 }
-export function recruit(v: Loot, i: number) {
+export const xpPerShard = 10;
+export const trainingCost = 500;
+export const trainingXP = 100;
+export function canTrain(v: Loot) {
+  return recruits.every((h, i) => h.legendary || v.owned[i]);
+}
+export function train(v: Loot, profile: Profile) {
+  if (
+    !canTrain(v) ||
+    v.coins < trainingCost ||
+    !Number.isSafeInteger(profile.xp + trainingXP)
+  )
+    return false;
+  v.coins -= trainingCost;
+  profile.xp += trainingXP;
+  return true;
+}
+export function recruitPrice(v: Loot, i: number) {
   const h = recruits[i];
-  if (!h || v.owned[i] || v.coins < h.cost) return "";
-  v.coins -= h.cost;
-  return fragments(v, i, h.goal - v.shards[i])[0].label;
+  if (!h || h.legendary || v.owned[i]) return Infinity;
+  return Math.ceil((h.cost * (h.goal - v.shards[i])) / h.goal);
+}
+function unlockRecruit(v: Loot, i: number) {
+  v.owned[i] = true;
+  v.shards[i] = 0;
+  return recruits[i].id + " débloqué !";
+}
+export function recruit(v: Loot, i: number) {
+  const price = recruitPrice(v, i);
+  if (!Number.isFinite(price) || v.coins < price) return "";
+  v.coins -= price;
+  return unlockRecruit(v, i);
+}
+export function fragmentTargets(v: Loot, tier: number) {
+  return recruits.flatMap((h, i) =>
+    !v.owned[i] && (!h.legendary || tier === 3) ? [i] : [],
+  );
+}
+export function chestContents(v: Loot, i: number) {
+  const t = tiers[i],
+    pieces = t.min === t.max ? t.min : t.min + "–" + t.max;
+  const missing = fragmentTargets(v, i).reduce(
+    (sum, j) => sum + recruits[j].goal - v.shards[j],
+    0,
+  );
+  const fragments = Math.min(t.fragments, missing);
+  const xp = t.xp + (t.fragments - fragments) * xpPerShard;
+  return [
+    pieces + " pièces",
+    xp && xp + " XP",
+    fragments && fragments + (fragments === 1 ? " fragment" : " fragments"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 export type Reward = {
   label: string;
@@ -136,30 +185,6 @@ export type Reward = {
   detail?: string;
   unlock?: boolean;
 };
-function fragments(v: Loot, i: number, n: number): Reward[] {
-  const h = recruits[i];
-  const used = v.owned[i] ? 0 : Math.min(n, h.goal - v.shards[i]);
-  v.shards[i] += used;
-  const extra = (n - used) * 10;
-  v.coins += extra;
-  const rewards: Reward[] = [];
-  if (v.shards[i] === h.goal) {
-    v.owned[i] = true;
-    v.shards[i] = 0;
-    rewards.push({ hero: h.id, label: h.id + " débloqué !", unlock: true });
-  } else if (used)
-    rewards.push({
-      hero: h.id,
-      label: "+" + used + " fragments",
-      detail: v.shards[i] + " / " + h.goal,
-    });
-  if (extra)
-    rewards.push({
-      label: "+" + extra + " pièces",
-      detail: "Doublons · " + h.id,
-    });
-  return rewards;
-}
 export function openChest(
   v: Loot,
   i: number,
@@ -172,38 +197,45 @@ export function openChest(
   const coins = tier.min + Math.floor(random() * (tier.max - tier.min + 1));
   v.coins += coins;
   const rewards: Reward[] = [{ label: "+" + coins + " pièces" }];
-  if (tier.xp) {
+  const targets = fragmentTargets(v, i);
+  let remaining = tier.fragments;
+  const full = i === 3 && targets.length > 0 && random() < 0.2;
+  const drops: Reward[] = [];
+  while (remaining > 0 && targets.length) {
+    const [j] = targets.splice(Math.floor(random() * targets.length), 1);
+    const h = recruits[j];
+    const missing = h.goal - v.shards[j];
+    // A direct unlock still guarantees the value of a full legendary pack.
+    const used = Math.min(remaining, missing);
+    remaining -= used;
+    if (used === missing || (full && !drops.length)) {
+      drops.push({ hero: h.id, label: unlockRecruit(v, j), unlock: true });
+    } else {
+      v.shards[j] += used;
+      drops.push({
+        hero: h.id,
+        label: "+" + used + (used === 1 ? " fragment" : " fragments"),
+        detail: v.shards[j] + " / " + h.goal,
+      });
+    }
+  }
+  const xp = tier.xp + remaining * xpPerShard;
+  if (xp) {
     const candidates = eligible.filter(
-      (h) => h.profile.xp < Number.MAX_SAFE_INTEGER,
+      (h) => h.profile.xp <= Number.MAX_SAFE_INTEGER - xp,
     );
+    const detail = remaining
+      ? "Dont " + remaining * xpPerShard + " XP de conversion"
+      : undefined;
     if (candidates.length) {
       const { id, profile } =
         candidates[Math.floor(random() * candidates.length)];
-      const gain = Math.min(Number.MAX_SAFE_INTEGER - profile.xp, tier.xp);
-      profile.xp += gain;
-      rewards.push({ label: "+" + gain + " XP", hero: id });
+      profile.xp += xp;
+      rewards.push({ label: "+" + xp + " XP", hero: id, detail });
     } else {
-      v.coins += tier.xp;
-      rewards.push({ label: "+" + tier.xp + " pièces", detail: "Niveaux max" });
+      v.coins += xp;
+      rewards.push({ label: "+" + xp + " pièces", detail: "Conversion XP" });
     }
   }
-  if (tier.fragments) {
-    const full = i === 3 && random() < 0.2;
-    const possible = recruits
-      .map((_, j) => j)
-      .filter(
-        (j) => (i === 3 || !recruits[j].legendary) && (!full || !v.owned[j]),
-      );
-    const j = possible.length
-      ? possible[Math.floor(random() * possible.length)]
-      : 0;
-    rewards.push(
-      ...fragments(
-        v,
-        j,
-        full ? recruits[j].goal - v.shards[j] : tier.fragments,
-      ),
-    );
-  }
-  return rewards;
+  return [...rewards, ...drops];
 }

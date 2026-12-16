@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { Progress } from "../src/progression.ts";
 import {
   botTier,
+  train,
+  recruitPrice,
+  chestContents,
   claim,
   daily,
   openChest,
@@ -54,12 +57,15 @@ test("Chests, coins, duplicate fragments, full recruit and XP beyond level 50", 
   assert.equal(v.coins, 20);
   v.shards[0] = 49;
   open(1);
-  assert.equal(v.coins, 100);
+  assert.equal(v.coins, 70);
+  assert.equal(v.shards[1], 3);
   assert.ok(p.unlocked("Nikola Tesla"));
   open(1);
-  assert.equal(v.coins, 190);
+  assert.equal(v.coins, 120);
+  assert.equal(v.shards[1], 7);
   open(2);
-  assert.equal(v.coins, 430);
+  assert.equal(v.coins, 270);
+  assert.equal(v.shards[1], 16);
   open(3);
   assert.ok(p.unlocked("Albert Einstein"));
   assert.equal(recruit(v, 1), "");
@@ -122,4 +128,61 @@ test("AI chest odds by difficulty and solo victory payouts", () => {
     }
     if (level === 3) assert.equal(p.loot.chests[0], 0);
   }
+});
+test("No duplicate rewards, even when only legendary recruitment remains", () => {
+  const p = new Progress(),
+    v = p.loot;
+  v.owned = [true, true, false, true];
+  v.chests = [0, 1, 1, 2];
+  const profile = p.profiles.Kael;
+  const open = (tier: number) =>
+    openChest(v, tier, [{ id: "Kael", profile }], () => 0);
+  assert.match(chestContents(v, 2), /210 XP/);
+  open(1);
+  open(2);
+  assert.equal(profile.xp, 250);
+  assert.deepEqual(v.shards, [0, 0, 0, 0]);
+  open(3);
+  assert.ok(p.unlocked("Napoléon"));
+  open(3);
+  assert.equal(profile.xp, 450);
+  assert.deepEqual(v.shards, [0, 0, 0, 0]);
+});
+test("A single pack can complete several recruits, then convert the remainder", () => {
+  const p = new Progress(),
+    v = p.loot;
+  v.shards = [49, 73, 0, 59];
+  assert.match(chestContents(v, 2), /170 XP · 4 fragments/);
+  v.chests[2] = 1;
+  const drops = openChest(
+    v,
+    2,
+    [{ id: "Kael", profile: p.profiles.Kael }],
+    () => 0,
+  );
+  assert.ok(drops);
+  assert.equal(drops.filter((r) => r.unlock).length, 3);
+  assert.equal(p.profiles.Kael.xp, 170);
+  assert.deepEqual(v.owned, [true, true, false, true]);
+  assert.deepEqual(v.shards, [0, 0, 0, 0]);
+});
+test("Recruitment discount, legacy conversion and spending spare coins", () => {
+  const p = new Progress(),
+    v = p.loot;
+  v.coins = 2000;
+  v.shards[0] = 25;
+  assert.equal(recruitPrice(v, 0), 1500);
+  assert.equal(recruitPrice(v, 2), Infinity);
+  assert.ok(recruit(v, 0));
+  assert.equal(v.coins, 500);
+  assert.equal(train(v, p.profiles.Kael), false);
+  v.owned[1] = v.owned[3] = true;
+  assert.equal(train(v, p.profiles.Kael), true);
+  assert.equal(train(v, p.profiles.Kael), false);
+  assert.equal(p.profiles.Kael.xp, 100);
+  v.shards[0] = 12;
+  const first = Progress.parseSnapshot(p.snapshot());
+  const again = Progress.parseSnapshot(JSON.stringify(first));
+  assert.equal(again.profiles["Nikola Tesla"].xp, 120);
+  assert.equal(again.loot.shards[0], 0);
 });

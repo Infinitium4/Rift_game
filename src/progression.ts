@@ -2,6 +2,7 @@ import {
   freshLoot,
   legacyLoot,
   validLoot,
+  xpPerShard,
   tiers,
   recruits,
   daily,
@@ -277,6 +278,7 @@ export class Progress {
       this.profiles[h.id] = valid(profile, h.id) ? profile : fresh();
     }
     if (legacy) this.loot = legacyLoot(this.profiles);
+    recoverShards(this.loot, this.profiles);
   }
   snapshot() {
     return JSON.stringify({
@@ -298,6 +300,7 @@ export class Progress {
       !heroes.every((h) => valid(data.profiles?.[h.id], h.id))
     )
       throw Error("Invalid save");
+    if (data.loot) recoverShards(data.loot, data.profiles);
     return { ...data, loot: data.loot ?? legacyLoot(data.profiles) } as Pick<
       Progress,
       "profiles" | "completed" | "loot"
@@ -441,4 +444,18 @@ function migrateRoster(data: {
     !("Napoléon" in data.profiles)
   )
     data.profiles.Napoléon = fresh();
+}
+
+function recoverShards(
+  loot: ReturnType<typeof freshLoot>,
+  profiles: Record<string, Profile>,
+) {
+  recruits.forEach(({ id }, i) => {
+    if (!loot.owned[i] || !loot.shards[i]) return;
+    profiles[id].xp = Math.min(
+      Number.MAX_SAFE_INTEGER,
+      profiles[id].xp + loot.shards[i] * xpPerShard,
+    );
+    loot.shards[i] = 0;
+  });
 }
